@@ -247,14 +247,15 @@ test('T29 (N1): nessuna violazione rilevata da axe', async (t) => {
 });
 
 test('T32 (F15): l\'app riconosce da sola chi vince e passa al premio dopo', async (t) => {
-  // Manca un solo numero: qualunque ultimo estratto completa la partita di A1 e A2.
+  // Manca un solo numero, presente sia in A1 sia in una cartella della serie B: vincono insieme.
   const all = Array.from({ length: 90 }, (_, i) => i + 1);
   const n = row('A1', 0)[0];
-  const saved = { extracted: all.filter((x) => x !== n), phase: 4, players: ['A1', 'A2'], wins: [['A2'], ['A2'], ['A2'], ['A2'], []] };
+  const twin = Object.keys(cards).find((c) => c[0] === 'B' && cards[c].flat().includes(n));
+  const saved = { extracted: all.filter((x) => x !== n), phase: 4, players: ['A1', twin], wins: [['A1'], ['A1'], ['A1'], ['A1'], []], awarded: false };
   const page = await open(t, { saved, reduced: true });
   await page.click('#draw');
   assert.equal(await page.textContent('#dialog-title'), 'Tombola!');
-  assert.match(await page.textContent('#dialog-message'), /Le cartelle A1 e A2 hanno fatto Tombola/);
+  assert.match(await page.textContent('#dialog-message'), new RegExp(`Le cartelle A1 e ${twin} hanno fatto Tombola`));
   assert.match((await page.evaluate(() => window.spoken)).at(-1).text, new RegExp(`^${n}\\..*Complimenti`), 'prima la figura, poi il premio');
 
   const ambo = await open(t, { saved: { extracted: row('A1', 0).slice(0, 2), phase: 0 }, reduced: true });
@@ -306,4 +307,32 @@ test('T35 (N1): il tabellone si percorre con le frecce', async (t) => {
   for (const key of ['ArrowRight', 'ArrowDown', 'ArrowLeft']) await page.keyboard.press(key);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'cell-11');
   assert.equal(await page.locator('#board [tabindex="0"]').count(), 1);
+});
+
+test('T38 (F15, F21): cartelle segnate a partita iniziata e altre tombole', async (t) => {
+  const page = await open(t, { saved: { extracted: row('A1', 0).slice(0, 2), phase: 0 }, reduced: true });
+  assert.match(await page.textContent('#watch'), /Segna chi gioca/);
+  await show(page, 'vincite');
+  for (const code of ['A1', 'A2']) await page.click(`#players button:text-is("${code}")`);
+  assert.equal(await page.isVisible('#dialog'), false, 'mentre si segna non interrompe');
+  await show(page, 'gioca');
+  assert.equal(await page.textContent('#dialog-title'), 'Ambo!');
+  await page.click('#dialog-actions button');
+  assert.match(await page.textContent('#watch'), /Controllo le cartelle A1 e A2/);
+
+  const all = Array.from({ length: 90 }, (_, i) => i + 1);
+  const n = row('A2', 0)[0];
+  const second = await open(t, { saved: { extracted: all.filter((x) => x !== n), phase: 4, players: ['A1', 'A2'], wins: [[], [], [], [], ['A1']], awarded: true }, reduced: true });
+  assert.match(await second.textContent('#watch'), /Manca 1 figura a A2/);
+  await second.click('#draw');
+  assert.match(await second.textContent('#dialog-message'), /La cartella A2 ha fatto Tombola/, 'la seconda tombola è annunciata');
+});
+
+test('T40 (F22): controllo di una cartella con una riga già premiata', async (t) => {
+  const saved = { extracted: row('A1', 0).slice(0, 3), phase: 1, players: ['A1'], wins: [['A1'], [], [], [], []], rows: [{ A1: 0 }, {}, {}, {}, {}], awarded: false };
+  const page = await open(t, { saved, reduced: true });
+  await checkCard(page, 'A1');
+  assert.equal(await page.textContent('#dialog-title'), 'Non ancora');
+  assert.match(await page.textContent('#dialog-message'), /già vinto non contano/);
+  assert.deepEqual(await page.$$eval('.mini-card tr', (rows) => rows.map((r) => r.className)), ['used', '', '']);
 });
