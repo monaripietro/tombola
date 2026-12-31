@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tombola delle Emoji 🦁</title>
+    <!-- Tailwind CSS per lo stile veloce -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background-color: #f0f9ff;
+            background-image: radial-gradient(#bae6fd 2px, transparent 2px);
+            background-size: 30px 30px;
+        }
+        
+        /* Grid del Tabellone */
+        .board-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 0.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .board-grid {
+                grid-template-columns: repeat(5, 1fr);
+            }
+        }
+
+        .cell {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            font-size: 0.8rem;
+            border: 2px solid #e2e8f0;
+        }
+
+        .cell.active {
+            background-color: #4ade80; /* Green-400 */
+            border-color: #16a34a;
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+
+        .cell.last-extracted {
+            background-color: #facc15; /* Yellow-400 */
+            border-color: #ca8a04;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(250, 204, 21, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); }
+        }
+
+        .big-emoji {
+            font-size: 6rem;
+            line-height: 1;
+        }
+        
+        .phase-btn.active {
+            background-color: #3b82f6;
+            color: white;
+            border-color: #1d4ed8;
+        }
+
+        /* Effetti per i bottoni */
+        .btn-action:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body class="p-4 min-h-screen">
+
+    <div class="max-w-6xl mx-auto">
+        <!-- Header -->
+        <header class="text-center mb-6">
+            <h1 class="text-4xl md:text-5xl font-bold text-blue-600 drop-shadow-sm mb-2">Tombola Emoji 🎲</h1>
+            <p class="text-gray-600">Il Tabelloniere Digitale per Bambini</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- COLONNA SINISTRA: Controlli ed Estrazione -->
+            <div class="lg:col-span-1 flex flex-col gap-6">
+                
+                <!-- Display Estrazione -->
+                <div class="bg-white rounded-2xl shadow-xl p-6 text-center border-4 border-blue-200 relative overflow-hidden">
+                    <div class="absolute top-2 right-2 text-gray-400 text-sm font-bold">NUMERO</div>
+                    <div id="display-number" class="text-8xl font-bold text-blue-600 mb-2">-</div>
+                    <div id="display-emoji" class="big-emoji mb-2">❓</div>
+                    <div id="display-name" class="text-2xl font-semibold text-gray-700 h-8 uppercase tracking-wide">Inizia!</div>
+                </div>
+
+                <!-- Nuovo: Storico Ultimi Estratti -->
+                <div class="bg-white rounded-xl shadow-md p-3 border-2 border-orange-100">
+                    <h3 class="font-bold text-orange-500 mb-2 text-center text-xs uppercase tracking-wider">Ultimi Estratti</h3>
+                    <div id="history-container" class="flex justify-center gap-3 min-h-[4rem] items-center">
+                        <span class="text-gray-400 text-sm italic">In attesa...</span>
+                    </div>
+                </div>
+
+                <!-- Bottoni Azione -->
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="extractNumber()" class="btn-action col-span-2 bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-6 rounded-xl shadow-lg text-xl flex items-center justify-center gap-2 transition">
+                        <span>🎲</span> ESTRAI
+                    </button>
+                    <button onclick="repeatLast()" class="btn-action bg-yellow-400 hover:bg-yellow-500 text-white font-bold py-3 px-4 rounded-xl shadow text-lg flex items-center justify-center gap-2 transition">
+                        <span>🔊</span> Ripeti
+                    </button>
+                    <button onclick="resetGame()" class="btn-action bg-red-400 hover:bg-red-500 text-white font-bold py-3 px-4 rounded-xl shadow text-lg flex items-center justify-center gap-2 transition">
+                        <span>🔄</span> Reset
+                    </button>
+                </div>
+
+                <!-- Gestione Premi (Progressione) -->
+                <div class="bg-white rounded-xl shadow p-4 border-2 border-purple-100">
+                    <h3 class="font-bold text-purple-600 mb-3 text-center uppercase text-sm tracking-wider">Obiettivo Corrente</h3>
+                    <div class="flex flex-wrap justify-center gap-2" id="prizes-container">
+                        <!-- Generati via JS -->
+                    </div>
+                </div>
+
+                <!-- Verifica Vincita -->
+                <div class="bg-white rounded-xl shadow p-4 border-2 border-gray-100">
+                    <h3 class="font-bold text-gray-600 mb-2 text-center text-sm uppercase">Verifica Numeri e Vincite</h3>
+                    <div class="flex gap-2">
+                        <!-- Input cambiato in type="text" per accettare più numeri -->
+                        <input type="text" id="check-input" placeholder="Es: 1 23 45" class="w-full p-2 border-2 border-gray-300 rounded-lg text-center font-bold text-lg focus:border-blue-500 outline-none uppercase">
+                        <button onclick="checkWin()" class="bg-blue-500 hover:bg-blue-600 text-white px-4 rounded-lg font-bold">👀</button>
+                    </div>
+                    <div id="check-result" class="text-center mt-2 font-bold min-h-[1.5rem] text-sm leading-tight"></div>
+                </div>
+
+            </div>
+
+            <!-- COLONNA DESTRA: Il Tabellone -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-2xl shadow-xl p-4 border-4 border-indigo-100">
+                    <div id="board" class="board-grid">
+                        <!-- Celle generate via JS -->
+                    </div>
+                </div>
+                
+                <!-- Statistiche -->
+                <div class="mt-4 text-center text-gray-500 text-sm font-semibold">
+                    Numeri Estratti: <span id="count-extracted" class="text-blue-600 text-lg">0</span> / 90
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Modale Vittoria/Avviso -->
+    <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-2xl p-8 max-w-sm w-full mx-4 text-center shadow-2xl transform transition-all scale-100">
+            <div id="modal-icon" class="text-6xl mb-4">🎉</div>
+            <h2 id="modal-title" class="text-2xl font-bold mb-2 text-gray-800">Messaggio</h2>
+            <p id="modal-msg" class="text-gray-600 mb-6">Contenuto...</p>
+            <button onclick="closeModal()" class="bg-blue-500 text-white font-bold py-2 px-6 rounded-full hover:bg-blue-600 transition">OK</button>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURAZIONE DATI ---
+        const emojiMap = [
+            {n:1, e:"🐶", t:"Cane"}, {n:2, e:"🐱", t:"Gatto"}, {n:3, e:"🍎", t:"Mela"}, {n:4, e:"☀️", t:"Sole"}, {n:5, e:"🚗", t:"Auto"},
+            {n:6, e:"🎈", t:"Palloncino"}, {n:7, e:"⭐️", t:"Stella"}, {n:8, e:"🍦", t:"Gelato"}, {n:9, e:"🐘", t:"Elefante"}, {n:10, e:"🌸", t:"Fiore"},
+            {n:11, e:"🚀", t:"Razzo"}, {n:12, e:"🐢", t:"Tartaruga"}, {n:13, e:"🍌", t:"Banana"}, {n:14, e:"🚲", t:"Bici"}, {n:15, e:"🍰", t:"Torta"},
+            {n:16, e:"🦁", t:"Leone"}, {n:17, e:"🌈", t:"Arcobaleno"}, {n:18, e:"🐸", t:"Rana"}, {n:19, e:"⚽️", t:"Pallone"}, {n:20, e:"🍕", t:"Pizza"},
+            {n:21, e:"🦒", t:"Giraffa"}, {n:22, e:"🍉", t:"Anguria"}, {n:23, e:"🚁", t:"Elicottero"}, {n:24, e:"🧸", t:"Orsetto"}, {n:25, e:"🐝", t:"Ape"},
+            {n:26, e:"⛵️", t:"Barca"}, {n:27, e:"🍩", t:"Ciambella"}, {n:28, e:"🍓", t:"Fragola"}, {n:29, e:"🦋", t:"Farfalla"}, {n:30, e:"🍄", t:"Fungo"},
+            {n:31, e:"🦉", t:"Gufo"}, {n:32, e:"🍭", t:"Lecca-lecca"}, {n:33, e:"🚂", t:"Treno"}, {n:34, e:"🍐", t:"Pera"}, {n:35, e:"🐳", t:"Balena"},
+            {n:36, e:"🚌", t:"Autobus"}, {n:37, e:"🧁", t:"Cupcake"}, {n:38, e:"🌲", t:"Albero"}, {n:39, e:"🐙", t:"Polpo"}, {n:40, e:"🥕", t:"Carota"},
+            {n:41, e:"🐧", t:"Pinguino"}, {n:42, e:"🍍", t:"Ananas"}, {n:43, e:"✈️", t:"Aereo"}, {n:44, e:"🦷", t:"Dente"}, {n:45, e:"🐞", t:"Coccinella"},
+            {n:46, e:"🚜", t:"Trattore"}, {n:47, e:"🍔", t:"Hamburger"}, {n:48, e:"🍒", t:"Ciliegie"}, {n:49, e:"🐠", t:"Pesce"}, {n:50, e:"🌵", t:"Cactus"},
+            {n:51, e:"🐒", t:"Scimmia"}, {n:52, e:"🍋", t:"Limone"}, {n:53, e:"🛸", t:"UFO"}, {n:54, e:"👟", t:"Scarpa"}, {n:55, e:"🦀", t:"Granchio"},
+            {n:56, e:"🚒", t:"Pompieri"}, {n:57, e:"🍟", t:"Patatine"}, {n:58, e:"🍇", t:"Uva"}, {n:59, e:"🦆", t:"Anatra"}, {n:60, e:"🌻", t:"Girasole"},
+            {n:61, e:"🦓", t:"Zebra"}, {n:62, e:"🥝", t:"Kiwi"}, {n:63, e:"🛶", t:"Canoa"}, {n:64, e:"🎨", t:"Colori"}, {n:65, e:"🕷️", t:"Ragno"},
+            {n:66, e:"🚔", t:"Polizia"}, {n:67, e:"🌭", t:"Hot dog"}, {n:68, e:"🍑", t:"Pesca"}, {n:69, e:"🐬", t:"Delfino"}, {n:70, e:"🍀", t:"Quadrifoglio"},
+            {n:71, e:"🐄", t:"Mucca"}, {n:72, e:"🍊", t:"Arancia"}, {n:73, e:"🏍️", t:"Moto"}, {n:74, e:"🎺", t:"Tromba"}, {n:75, e:"🦂", t:"Scorpione"},
+            {n:76, e:"🎪", t:"Circo"}, {n:77, e:"🌮", t:"Taco"}, {n:78, e:"🌽", t:"Mais"}, {n:79, e:"🐚", t:"Conchiglia"}, {n:80, e:"🌙", t:"Luna"},
+            {n:81, e:"🐖", t:"Maiale"}, {n:82, e:"🐲", t:"Draghetto"}, {n:83, e:"🏎️", t:"Auto corsa"}, {n:84, e:"🎸", t:"Chitarra"}, {n:85, e:"🐌", t:"Lumaca"},
+            {n:86, e:"🚐", t:"Van"}, {n:87, e:"🥨", t:"Pretzel"}, {n:88, e:"🥦", t:"Broccoli"}, {n:89, e:"🦈", t:"Squalo"}, {n:90, e:"🎁", t:"Regalo"}
+        ];
+
+        // --- STATO DEL GIOCO ---
+        let availableNumbers = [];
+        let extractedNumbers = [];
+        let currentPhase = 0; // 0: Ambo, 1: Terna, etc.
+        const phases = ["Ambo", "Terna", "Quaterna", "Cinquina", "Tombola"];
+        // Quantità di numeri richiesti per ciascuna fase
+        const phaseTargets = [2, 3, 4, 5, 15]; 
+        
+        // --- ELEMENTI DOM ---
+        const boardEl = document.getElementById('board');
+        const displayNumEl = document.getElementById('display-number');
+        const displayEmojiEl = document.getElementById('display-emoji');
+        const displayNameEl = document.getElementById('display-name');
+        const countEl = document.getElementById('count-extracted');
+        const prizesContainer = document.getElementById('prizes-container');
+        const checkInput = document.getElementById('check-input');
+        const checkResult = document.getElementById('check-result');
+        const historyContainer = document.getElementById('history-container');
+
+        // --- INIZIALIZZAZIONE ---
+        function initGame() {
+            // Reset Arrays
+            availableNumbers = Array.from({length: 90}, (_, i) => i + 1);
+            extractedNumbers = [];
+            currentPhase = 0;
+
+            // Reset UI Display
+            displayNumEl.textContent = "-";
+            displayEmojiEl.textContent = "❓";
+            displayNameEl.textContent = "PRONTI?";
+            countEl.textContent = "0";
+            checkInput.value = "";
+            checkResult.textContent = "";
+            
+            updateHistory(); // Reset history
+
+            // Genera Griglia
+            boardEl.innerHTML = '';
+            emojiMap.forEach(item => {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.id = `cell-${item.n}`;
+                cell.innerHTML = `
+                    <span class="text-xl md:text-2xl">${item.e}</span>
+                    <span class="font-bold text-gray-500">${item.n}</span>
+                `;
+                boardEl.appendChild(cell);
+            });
+
+            renderPhases();
+        }
+
+        function renderPhases() {
+            prizesContainer.innerHTML = '';
+            phases.forEach((phase, index) => {
+                const btn = document.createElement('button');
+                btn.className = `phase-btn px-3 py-1 rounded-full text-xs font-bold border border-purple-200 transition ${index <= currentPhase ? 'bg-purple-100 text-purple-700' : 'bg-gray-50 text-gray-400'}`;
+                
+                if (index === currentPhase) {
+                    btn.className = `phase-btn px-4 py-1 rounded-full text-sm font-bold border shadow-md bg-purple-600 text-white border-purple-700 transform scale-110`;
+                } else if (index < currentPhase) {
+                    btn.classList.add('line-through', 'opacity-50');
+                }
+
+                btn.textContent = phase;
+                btn.onclick = () => setPhase(index);
+                prizesContainer.appendChild(btn);
+            });
+            
+            // Aggiorna placeholder input verifica
+            updateCheckPlaceholder();
+        }
+
+        function setPhase(index) {
+            currentPhase = index;
+            renderPhases();
+            speakText("Adesso giochiamo per: " + phases[index]);
+        }
+
+        function updateCheckPlaceholder() {
+            const target = phaseTargets[currentPhase];
+            // Se è Tombola (15), magari lasciamo generico
+            if (currentPhase === 4) {
+                 checkInput.placeholder = "Inserisci i numeri (Tombola)";
+            } else {
+                 checkInput.placeholder = `Inserisci ${target} numeri per ${phases[currentPhase]}`;
+            }
+        }
+
+        function updateHistory() {
+            historyContainer.innerHTML = '';
+            
+            // Se abbiamo estratto meno di 2 numeri (il corrente è l'unico), non c'è storico
+            if (extractedNumbers.length <= 1) {
+                historyContainer.innerHTML = '<span class="text-gray-400 text-sm italic">In attesa...</span>';
+                return;
+            }
+
+            // Prendiamo gli ultimi 3 numeri ESCLUSO quello corrente (che è l'ultimo della lista)
+            // slice(0, -1) rimuove l'ultimo (corrente)
+            // slice(-3) prende gli ultimi 3 rimasti
+            // reverse() per mostrarli dal più recente a sinistra
+            const history = extractedNumbers.slice(0, -1).slice(-3).reverse();
+
+            history.forEach(n => {
+                const data = emojiMap.find(x => x.n === n);
+                const div = document.createElement('div');
+                div.className = 'flex flex-col items-center bg-gray-50 p-2 rounded-lg border border-gray-200 min-w-[3.5rem] shadow-sm';
+                div.innerHTML = `
+                    <span class="text-xl">${data.e}</span>
+                    <span class="font-bold text-gray-600 text-sm">${n}</span>
+                `;
+                historyContainer.appendChild(div);
+            });
+        }
+
+        // --- LOGICA DI GIOCO ---
+        function extractNumber() {
+            if (availableNumbers.length === 0) {
+                showModal("Finito!", "Tutti i numeri sono stati estratti!", "🏁");
+                return;
+            }
+
+            // Animazione "Rullo"
+            let rollCount = 0;
+            const maxRolls = 10;
+            const rollInterval = setInterval(() => {
+                const randomTemp = Math.floor(Math.random() * 90) + 1;
+                const tempObj = emojiMap.find(x => x.n === randomTemp);
+                displayNumEl.textContent = randomTemp;
+                displayEmojiEl.textContent = tempObj.e;
+                rollCount++;
+                if(rollCount >= maxRolls) {
+                    clearInterval(rollInterval);
+                    finalizeExtraction();
+                }
+            }, 50);
+        }
+
+        function finalizeExtraction() {
+            const randomIndex = Math.floor(Math.random() * availableNumbers.length);
+            const number = availableNumbers[randomIndex];
+            
+            availableNumbers.splice(randomIndex, 1);
+            extractedNumbers.push(number);
+            
+            const data = emojiMap.find(item => item.n === number);
+
+            displayNumEl.textContent = number;
+            displayEmojiEl.textContent = data.e;
+            displayNameEl.textContent = data.t;
+            countEl.textContent = extractedNumbers.length;
+
+            const cell = document.getElementById(`cell-${number}`);
+            cell.classList.add('active');
+            
+            document.querySelectorAll('.last-extracted').forEach(el => el.classList.remove('last-extracted'));
+            cell.classList.add('last-extracted');
+            
+            updateHistory(); // Aggiorna lo storico
+            speakExtraction(number, data.t);
+        }
+
+        function repeatLast() {
+            if (extractedNumbers.length === 0) return;
+            const lastNum = extractedNumbers[extractedNumbers.length - 1];
+            const data = emojiMap.find(item => item.n === lastNum);
+            speakExtraction(lastNum, data.t);
+        }
+
+        // --- SINTESI VOCALE ---
+        function speakExtraction(number, text) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance();
+            utterance.text = `${number}. ${text}`;
+            utterance.lang = 'it-IT';
+            utterance.rate = 0.9;
+            utterance.pitch = 1.1;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function speakText(text) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'it-IT';
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // --- NUOVA LOGICA DI VERIFICA VINCITA ---
+        function checkWin() {
+            const inputVal = checkInput.value.trim();
+            if (!inputVal) return;
+
+            // 1. Parsing dei numeri (accetta spazi, virgole, ecc)
+            const numsToCheck = inputVal.split(/[\s,.-]+/)
+                                        .map(n => parseInt(n))
+                                        .filter(n => !isNaN(n) && n > 0 && n <= 90);
+            
+            if (numsToCheck.length === 0) {
+                checkResult.textContent = "Inserisci almeno un numero valido.";
+                checkResult.className = "text-center mt-2 font-bold h-6 text-sm text-gray-500";
+                return;
+            }
+
+            // 2. Controllo se sono usciti
+            const missing = numsToCheck.filter(n => !extractedNumbers.includes(n));
+            const allExtracted = missing.length === 0;
+
+            // 3. Logica in base alla modalità (Singolo controllo o Obiettivo)
+            const phaseName = phases[currentPhase];
+            const targetCount = phaseTargets[currentPhase];
+
+            // Se l'utente ha inserito 1 solo numero, facciamo il controllo semplice
+            if (numsToCheck.length === 1) {
+                const n = numsToCheck[0];
+                const data = emojiMap.find(x => x.n === n);
+                if (allExtracted) {
+                    checkResult.textContent = `✅ Il ${n} (${data.e}) è uscito!`;
+                    checkResult.className = "text-center mt-2 font-bold text-green-600";
+                    speakText(`Sì, il ${n} è uscito.`);
+                } else {
+                    checkResult.textContent = `❌ Il ${n} NON è uscito.`;
+                    checkResult.className = "text-center mt-2 font-bold text-red-600";
+                    speakText(`No, il ${n} non è uscito.`);
+                }
+                return;
+            }
+
+            // Se l'utente ha inserito più numeri, controlliamo la vincita
+            if (allExtracted) {
+                // Sono tutti usciti!
+                // Controlliamo se la quantità è giusta per la fase corrente
+                if (numsToCheck.length >= targetCount) {
+                    showModal("VITTORIA CONFERMATA! 🎉", `Tutti i numeri per ${phaseName} sono stati estratti!`, "🏆");
+                    checkResult.textContent = `🏆 ${phaseName} VALIDA!`;
+                    checkResult.className = "text-center mt-2 font-bold text-purple-600 animate-bounce";
+                    speakText(`Complimenti! ${phaseName} confermata.`);
+                } else {
+                    // Tutti usciti, ma sono pochi per l'obiettivo (es. 2 numeri inseriti ma siamo alla Terna)
+                    checkResult.textContent = `✅ Numeri validi, ma per ${phaseName} ne servono ${targetCount}.`;
+                    checkResult.className = "text-center mt-2 font-bold text-orange-500";
+                    speakText(`Numeri corretti, ma non bastano per ${phaseName}.`);
+                }
+            } else {
+                // Non tutti sono usciti
+                checkResult.textContent = `❌ Mancano: ${missing.join(", ")}`;
+                checkResult.className = "text-center mt-2 font-bold text-red-600";
+                speakText(`Mi dispiace, mancano i numeri: ${missing.join(", ")}`);
+            }
+        }
+
+        function resetGame() {
+            if (confirm("Vuoi davvero ricominciare la partita?")) {
+                initGame();
+                speakText("Partita ricominciata. Buon divertimento!");
+            }
+        }
+
+        // Modale
+        function showModal(title, msg, icon) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-msg').innerHTML = msg;
+            document.getElementById('modal-icon').textContent = icon;
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.add('hidden');
+        }
+
+        // Avvio
+        window.onload = initGame;
+
+    </script>
+</body>
+</html>
