@@ -57,4 +57,6 @@ test('T14 (D5, V2): 90 associazioni distinte, ognuna con la sua immagine', () =>
   data.forEach(({ n }) => assert.ok(existsSync(new URL(`assets/emoji/${n}.svg`, root)), `manca ${n}.svg`));
   const images = data.map(({ n }) => readFileSync(new URL(`assets/emoji/${n}.svg`, root), 'utf8'));
   assert.equal(new Set(images).size, 90);
+  const drawings = data.map(({ n }) => readFileSync(new URL(`assets/emoji-bn/${n}.svg`, root), 'utf8'));
+  assert.equal(new Set(drawings).size, 90);
 });
