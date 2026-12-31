@@ -66,9 +66,28 @@ test('T7 (F8): lettura dei codici', () => {
 });
 
 test('T8 (F12): salvataggio e dati corrotti', () => {
-  const game = playing([3, 90, 41], 2);
-  assert.deepEqual(G.restore(G.serialize(game)), game);
+  const cards = globalThis.TombolaCards;
+  const game = { extracted: [3, 90, 41], phase: 2, players: ['A1', 'D6'], wins: [['A1'], ['D6'], [], [], []] };
+  assert.deepEqual(G.restore(G.serialize(game), cards), game);
+  assert.deepEqual(G.restore('{"extracted":[3],"phase":1}', cards), { ...G.newGame(), extracted: [3], phase: 1 }, 'salvataggio della 1.0');
   const bad = [null, '', '{', 'null', '[]', '{"extracted":[1,1],"phase":0}', '{"extracted":[91],"phase":0}',
-    '{"extracted":["1"],"phase":0}', '{"extracted":[1],"phase":9}', '{"extracted":[1]}'];
-  bad.forEach((text) => assert.deepEqual(G.restore(text), G.newGame(), String(text)));
+    '{"extracted":["1"],"phase":0}', '{"extracted":[1],"phase":9}', '{"extracted":[1]}',
+    '{"extracted":[1],"phase":0,"players":["Z9"]}', '{"extracted":[1],"phase":0,"players":["A1","A1"]}', '{"extracted":[1],"phase":0,"wins":[["A1"]]}'];
+  bad.forEach((text) => assert.deepEqual(G.restore(text, cards), G.newGame(), String(text)));
+});
+
+test('T30 (F15): vincitori tra le cartelle in gioco e passaggio di premio', () => {
+  const cards = globalThis.TombolaCards;
+  const game = G.newGame(['A1', 'A2', 'B1']);
+  game.extracted = [...numbers(cards.A1[0]).slice(0, 2), ...numbers(cards.A2[1]).slice(0, 2)];
+  assert.deepEqual(G.winners(game, cards), ['A1', 'A2'], 'due vincite con lo stesso numero');
+  assert.equal(G.advance(game), false, 'senza premio assegnato non si avanza');
+  G.award(game, ['A1']);
+  G.award(game, ['A2', 'A1']);
+  assert.deepEqual(game.wins[0], ['A1', 'A2']);
+  assert.equal(G.advance(game), true);
+  assert.equal(game.phase, 1);
+  game.phase = G.TOMBOLA;
+  G.award(game, ['B1']);
+  assert.equal(G.advance(game), false, 'dopo la tombola non ci sono altri premi');
 });

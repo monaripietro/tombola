@@ -12,7 +12,8 @@ globalThis.TombolaGame = (() => {
   ]);
   const TOMBOLA = PHASES.length - 1;
 
-  const newGame = () => ({ extracted: [], phase: 0 });
+  // players: codici delle cartelle in gioco; wins: per ogni premio, le cartelle che lo hanno vinto.
+  const newGame = (players = []) => ({ extracted: [], phase: 0, players: [...players], wins: PHASES.map(() => []) });
 
   // Estrae un numero tra quelli rimasti; null se sono finiti.
   function draw(game, random = Math.random) {
@@ -52,20 +53,39 @@ globalThis.TombolaGame = (() => {
     return { rows, total, best, won: best >= PHASES[phase].target };
   }
 
-  const serialize = (game) => JSON.stringify({ extracted: game.extracted, phase: game.phase });
+  // Cartelle in gioco che hanno raggiunto il premio corrente.
+  const winners = (game, cards) => game.players.filter((code) => checkCard(game, cards[code]).won);
+
+  function award(game, codes, phase = game.phase) {
+    game.wins[phase] = [...new Set([...game.wins[phase], ...codes])];
+  }
+
+  // Un premio assegnato resta in gioco fino all'estrazione successiva: così chi
+  // vince con lo stesso numero può ancora farsi riconoscere. Poi si passa oltre.
+  function advance(game) {
+    const before = game.phase;
+    while (game.phase < TOMBOLA && game.wins[game.phase].length) game.phase++;
+    return game.phase !== before;
+  }
+
+  const serialize = ({ extracted, phase, players, wins }) => JSON.stringify({ extracted, phase, players, wins });
 
   // Ricostruisce una partita salvata; se i dati non sono validi ne crea una nuova.
-  function restore(text) {
+  // I salvataggi della versione 1.0 non hanno players e wins.
+  function restore(text, cards = {}) {
     try {
-      const { extracted, phase } = JSON.parse(text);
+      const { extracted, phase, players = [], wins = PHASES.map(() => []) } = JSON.parse(text);
+      const codes = (list) => Array.isArray(list) && list.every((c) => Object.hasOwn(cards, c)) && new Set(list).size === list.length;
       const valid = Array.isArray(extracted)
         && extracted.every((n) => Number.isInteger(n) && n >= 1 && n <= TOTAL)
         && new Set(extracted).size === extracted.length
-        && Number.isInteger(phase) && phase >= 0 && phase < PHASES.length;
-      if (valid) return { extracted, phase };
+        && Number.isInteger(phase) && phase >= 0 && phase < PHASES.length
+        && codes(players)
+        && Array.isArray(wins) && wins.length === PHASES.length && wins.every(codes);
+      if (valid) return { extracted, phase, players, wins };
     } catch { /* dati assenti o corrotti */ }
     return newGame();
   }
 
-  return { TOTAL, PHASES, TOMBOLA, newGame, draw, parseCode, parseNumbers, missing, checkCard, serialize, restore };
+  return { TOTAL, PHASES, TOMBOLA, newGame, draw, parseCode, parseNumbers, missing, checkCard, winners, award, advance, serialize, restore };
 })();

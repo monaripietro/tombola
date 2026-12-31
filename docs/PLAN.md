@@ -1,5 +1,7 @@
 # Piano di realizzazione
 
+> Le fasi 0–8 descrivono la versione 1.0, già pubblicata. La batteria di test è aggiornata alla 1.1.
+
 Attua la [specifica](SPEC.md). I codici tra parentesi rimandano ai requisiti. Le fasi sono in ordine di dipendenza; ognuna termina con un commit e con il proprio criterio di uscita soddisfatto.
 
 ## Struttura finale
@@ -15,8 +17,11 @@ tombola/
 │   └── app.js                  interfaccia e voce
 ├── assets/
 │   ├── emoji/                  90 SVG Noto Emoji
+│   ├── emoji-bn/               90 disegni al tratto
+│   ├── anteprime/              miniature delle due versioni
 │   └── fonts/                  Fredoka
-├── cartelle/                   29 PDF: 1 completo, 4 serie, 24 singoli
+├── cartelle/                   29 PDF a colori: 1 completo, 4 serie, 24 singoli
+│   └── bn/                     gli stessi 29 in bianco e nero
 ├── scripts/
 │   ├── generate-cards.mjs      crea js/cards.js
 │   └── build-pdf.mjs           crea i PDF
@@ -100,7 +105,8 @@ Ogni test cita nel nome il requisito che verifica. `npm test` esegue tutto; la C
 | T5 | Ambo, terna, quaterna e cinquina sono riconosciuti sulla stessa riga; la tombola con 15 numeri su 15 | F8 |
 | T6 | Due numeri usciti su righe diverse non sono un ambo; 14 numeri non sono una tombola | F8 |
 | T7 | I codici accettano minuscole e spazi; `E1`, `A7` e `A0` sono rifiutati | F8 |
-| T8 | Il salvataggio ripristina la partita; dati corrotti, duplicati o fuori intervallo danno una partita nuova | F12 |
+| T8 | Il salvataggio ripristina la partita, anche della versione 1.0; dati corrotti, duplicati o fuori intervallo danno una partita nuova | F12 |
+| T30 | Più vincitori con lo stesso numero; il premio avanza solo dopo l'assegnazione | F15 |
 
 ### Cartelle: `tests/cards.test.mjs`
 
@@ -117,10 +123,11 @@ Ogni test cita nel nome il requisito che verifica. `npm test` esegue tutto; la C
 
 | ID | Verifica | Requisiti |
 |---|---|---|
-| T15 | 29 file: 24, 6 e 1 pagine secondo il tipo, tutte A4 orizzontali | C7, F13 |
+| T15 | 58 file, 29 per versione: 24, 6 e 1 pagine secondo il tipo, tutte A4 orizzontali | C7, F13 |
 | T16 | I numeri stampati in ogni pagina corrispondono al codice stampato e ai dati dell'app | C11, F8 |
 | T17 | Ogni pagina contiene codice, URL, attribuzione, licenza e credito; i link sono corretti | C11 |
 | T18 | Dimensione complessiva entro 20 MB | C12 |
+| T31 | Nessun fondo colorato e copertura media del foglio sotto la soglia | C13 |
 
 ### Web app nel browser: `tests/app.test.mjs`
 
@@ -135,8 +142,12 @@ Ogni test cita nel nome il requisito che verifica. `npm test` esegue tutto; la C
 | T25 | Dopo un ricaricamento la partita riprende; dopo il reset no | F12 |
 | T26 | Tutti i link di download portano a un file esistente | F13 |
 | T27 | Nessuna richiesta verso altri domini; l'app funziona aperta da disco | V1, V3 |
-| T28 | Nessuno scorrimento orizzontale a 360, 768 e 1280 px; su telefono ESTRAI precede il tabellone | N2 |
-| T29 | Contrasto del testo almeno 4,5:1 e assenza di violazioni rilevabili in automatico (axe) | N1 |
+| T28 | Su 8 formati di schermo, dal telefono al monitor: nessuno scorrimento orizzontale, Estrai sempre visibile, tabellone intero da 768 px in su, comandi alti almeno 44 px | N2 |
+| T29 | Contrasto del testo almeno 4,5:1 e assenza di violazioni rilevabili in automatico (axe), in tutte le sezioni | N1 |
+| T32 | L'app annuncia da sola le vincite, anche multiple, e passa al premio successivo | F15 |
+| T33 | L'estrazione automatica rispetta l'intervallo e si ferma con la pausa o cambiando sezione | F16 |
+| T34 | Le opzioni di voce e schermo hanno effetto e sono ricordate | F17, D12 |
+| T35 | Il tabellone si percorre con le frecce | N1 |
 
 ### Prove manuali prima della pubblicazione
 

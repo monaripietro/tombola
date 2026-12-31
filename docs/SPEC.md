@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versione | 1.0 (bozza da approvare) |
+| Versione | 1.1 |
 | Data | 31 dicembre 2026 |
 | Piano di realizzazione | [PLAN.md](PLAN.md) |
 
@@ -38,13 +38,16 @@ Permettere di giocare una partita di tombola anche a **bambini che non conoscono
 | D7 | Tailwind via CDN sostituito da CSS proprio; font Fredoka incluso nel repository | Richiesto da V1 e V3; l'app funziona senza rete |
 | D8 | Script JavaScript classici, non moduli ES | I browser bloccano i moduli ES nelle pagine aperte da disco (V3) |
 | D9 | L'URL pubblico è `https://tombola.monaripietro.it/`, dominio personalizzato su GitHub Pages | Scelta del committente. L'indirizzo `monaripietro.github.io/tombola/` vi reindirizza |
+| D10 | Quattro sezioni: Gioca, Vincite, Cartelle, Opzioni | Il bambino usa solo «Gioca», dove figura e pulsante dominano; l'adulto trova il resto a un tocco di distanza |
+| D11 | Cartelle in due versioni con gli stessi numeri: a colori e in bianco e nero | Su richiesta: la stampa in bianco e nero non deve sprecare inchiostro. I disegni al tratto derivano dal font Noto Emoji monocromatico, svuotando le zone piene |
+| D12 | La voce è quella scelta dal dispositivo, salvo scelta esplicita nelle opzioni | Usare la prima voce dell'elenco può dare una voce di bassa qualità |
 
 ## 4. Requisiti funzionali
 
 ### 4.1 Estrazione
 
 - **F1.** Ogni numero da 1 a 90 esce al massimo una volta per partita, con probabilità uniforme tra quelli rimasti.
-- **F2.** Durante l'animazione ESTRAI è disattivato: un clic produce una sola estrazione. *(bug 1)*
+- **F2.** Durante l'animazione «Estrai» è disattivato: un clic produce una sola estrazione. *(bug 1)*
 - **F3.** Il reset annulla un'animazione in corso; la nuova partita inizia con 0 estratti. *(bug 2)*
 - **F4.** All'estrazione vengono mostrati emoji, numero e nome, e una voce italiana legge numero e nome. «Ripeti» li rilegge.
 - **F5.** Se la sintesi vocale non è disponibile, il gioco continua senza errori e un avviso invita il conduttore a leggere il nome ad alta voce.
@@ -55,23 +58,32 @@ Permettere di giocare una partita di tombola anche a **bambini che non conoscono
 
 **Regola:** ambo, terna, quaterna e cinquina valgono 2, 3, 4 e 5 numeri estratti **sulla stessa riga**. La tombola vale tutti i 15 numeri della cartella.
 
-- **F8. Per codice.** Inserendo un codice (`A1`, senza distinguere maiuscole e minuscole) l'app mostra la cartella con i numeri usciti evidenziati e dice se l'obiettivo corrente è raggiunto. Un codice inesistente produce un errore chiaro.
+- **F8. Per codice.** Toccando il codice della cartella (`A1`–`D6`) l'app la mostra con le figure uscite evidenziate e dice se il premio in gioco è raggiunto. Se sì, il premio viene assegnato.
 - **F9. Per numeri.** Resta la verifica manuale, utile con cartelle di altro tipo.
   - I duplicati sono contati una volta sola: `5 5` non è un ambo. *(bug 3)*
   - Valori non numerici o fuori da 1–90 bloccano la verifica e vengono elencati: `5 12 95` segnala `95`. *(bug 4)*
   - L'esito dice «numeri tutti usciti», non «vittoria confermata»: senza cartella la riga non è verificabile.
 - **F10.** Il tasto Invio avvia la verifica.
-- **F11.** L'obiettivo corrente si cambia manualmente, come oggi.
+- **F11.** Il premio in gioco si può cambiare a mano, e un premio assegnato si può togliere.
+- **F15. Riconoscimento automatico.** Segnando le cartelle distribuite, l'app annuncia da sola chi vince dopo ogni estrazione, anche se sono più d'uno. Un premio assegnato resta in gioco fino all'estrazione successiva, così chi vince con la stessa figura è riconosciuto; poi si passa al premio seguente.
 
-### 4.3 Continuità della partita
+### 4.3 Aiuti per chi gioca e per chi conduce
 
-- **F12.** Numeri estratti e obiettivo sono salvati in `localStorage`: ricaricando la pagina la partita riprende. Il reset cancella il salvataggio. Dati corrotti o assenti avviano una nuova partita senza errori.
+- **F16. Estrazione automatica.** «Da solo» estrae a intervalli di 5, 8, 12 o 20 secondi. Si ferma con «Pausa», a ogni vincita, cambiando sezione o lasciando la pagina.
+- **F17. Opzioni ricordate.** Voce accesa o spenta, scelta della voce, velocità, lettura del numero o solo del nome, schermo semplice senza tabellone.
+- **F18.** Toccando una figura del tabellone, dello storico o quella estratta, se ne riascolta il nome.
+- **F19.** Il premio in gioco è mostrato anche a caselle, per chi non sa leggere.
+- **F20.** Durante la partita lo schermo resta acceso, se il dispositivo lo consente.
+
+### 4.4 Continuità della partita
+
+- **F12.** Numeri estratti, premi, cartelle in gioco e opzioni sono salvati in `localStorage`: ricaricando la pagina la partita riprende. Una nuova partita azzera numeri e premi, dopo conferma, ma conserva cartelle in gioco e opzioni. I salvataggi della versione 1.0 restano validi. Dati corrotti o assenti avviano una nuova partita senza errori.
 
 > F12 non è uno dei quattro bug né una richiesta esplicita. È incluso perché un ricaricamento accidentale oggi fa perdere la partita. Può essere escluso senza effetti sul resto.
 
-### 4.4 Cartelle da scaricare
+### 4.5 Cartelle da scaricare
 
-- **F13.** Una sezione «Cartelle da stampare» nella pagina offre:
+- **F13.** La sezione «Cartelle» offre, a colori o in bianco e nero:
   - un PDF con tutte le 24 cartelle (24 pagine);
   - un PDF per ciascuna serie (6 pagine);
   - un PDF per ciascuna cartella (1 pagina).
@@ -92,19 +104,20 @@ Permettere di giocare una partita di tombola anche a **bambini che non conoscono
 
 - **C7.** Una cartella per pagina, A4 orizzontale (297 × 210 mm), margini di almeno 10 mm.
 - **C8.** Caselle di circa 30 × 42 mm. L'emoji misura almeno 22 mm; il numero è sotto e più piccolo.
-- **C9.** Stile coerente con l'app: font Fredoka, bordi arrotondati, azzurro e tinte pastello. Le caselle vuote sono decorate in modo tenue e non confondibili con quelle piene.
+- **C9.** Font Fredoka e bordi arrotondati, come nell'app. Le caselle vuote hanno solo un bordo grigio sottile e tratteggiato.
 - **C10.** Leggibile anche in bianco e nero: nessuna informazione affidata al solo colore.
 - **C11.** Ogni pagina riporta:
   - titolo e codice cartella ben visibile;
   - URL `https://tombola.monaripietro.it/`, cliccabile;
   - «© 2026 monaripietro · CC BY 4.0», con link a `https://creativecommons.org/licenses/by/4.0/deed.it`;
-  - credito alle emoji: «Emoji: Noto Emoji, Google, Apache 2.0».
+  - credito alle emoji: «Emoji: Noto Emoji, Google», con «Apache 2.0» nella versione a colori e «OFL 1.1» in quella in bianco e nero.
 - **C12.** Dimensione massima complessiva dei PDF: 20 MB.
+- **C13. Inchiostro.** Nessun fondo colorato. La versione in bianco e nero usa solo linee: in media copre meno del 4,5% del foglio.
 
 ## 6. Requisiti non funzionali
 
 - **N1. Accessibilità:** contrasto del testo almeno 4,5:1, anche per i numeri estratti; uso completo da tastiera; focus gestito nella finestra modale; estrazione annunciata agli screen reader; animazioni ridotte se richiesto dal sistema.
-- **N2. Dispositivi:** utilizzabile da 360 px di larghezza, senza scorrimento orizzontale. Su telefono, display ed ESTRAI compaiono prima del tabellone.
+- **N2. Dispositivi:** utilizzabile da 360 px di larghezza, senza scorrimento orizzontale. Su telefono, figura ed Estrai sono visibili senza scorrere; su tablet e computer lo è anche tutto il tabellone. I comandi sono alti almeno 44 px.
 - **N3. Browser:** ultime due versioni di Chrome, Edge, Firefox e Safari.
 - **N4. Qualità:** la logica di gioco è separata dall'interfaccia e coperta da test automatici, eseguiti a ogni pull request e a ogni push su `main`.
 
@@ -115,6 +128,7 @@ Permettere di giocare una partita di tombola anche a **bambini che non conoscono
 | Codice | Apache 2.0 | `LICENSE` (invariato) |
 | Cartelle PDF e documentazione | CC BY 4.0 | `LICENSE-CONTENT.md` |
 | Immagini Noto Emoji | Apache 2.0 | `THIRD_PARTY_NOTICES.md` |
+| Disegni al tratto, dal font Noto Emoji | SIL OFL 1.1 | `THIRD_PARTY_NOTICES.md` |
 | Font Fredoka | SIL OFL 1.1 | `THIRD_PARTY_NOTICES.md` |
 
 La licenza CC BY copre composizione e grafica delle cartelle. Non modifica la licenza delle emoji e del font, che restano di terzi.
@@ -123,7 +137,6 @@ La licenza CC BY copre composizione e grafica delle cartelle. Non modifica la li
 
 - Generazione di cartelle nel browser, cartelle digitali giocabili e multiplayer.
 - Lingue diverse dall'italiano.
-- Avanzamento automatico dei premi e registro dei vincitori.
 - Codice QR sulle cartelle.
 - Modifica delle associazioni numero–emoji: restano le 90 attuali.
 
@@ -135,6 +148,6 @@ La licenza CC BY copre composizione e grafica delle cartelle. Non modifica la li
 | L'URL stampato non è modificabile dopo la stampa: se il dominio scade o cambia, le cartelle puntano a un indirizzo morto | Verificare che il sito risponda in HTTPS prima di generare i PDF definitivi; mantenere attivo il dominio |
 | La voce italiana dipende dal dispositivo | F5 |
 
-## 10. Punto da confermare
+## 10. Attribuzione
 
-- **Attribuzione CC BY.** È previsto il nome utente GitHub `monaripietro`. Indicare un altro nome se si preferisce.
+Le cartelle sono attribuite a `monaripietro`, nome utente GitHub, come confermato dal committente.
