@@ -75,7 +75,7 @@ Permettere di giocare una partita di tombola anche a **bambini che non conoscono
   - un PDF con tutte le 24 cartelle (24 pagine);
   - un PDF per ciascuna serie (6 pagine);
   - un PDF per ciascuna cartella (1 pagina).
-- **F14.** La sezione spiega in breve come usarle: stampare, ritagliare facoltativamente, coprire le figure con segnalini.
+- **F14.** La sezione spiega in breve come usarle: stampare, distribuire, coprire le figure con segnalini.
 
 ## 5. Specifica delle cartelle
 
@@ -106,7 +106,7 @@ Permettere di giocare una partita di tombola anche a **bambini che non conoscono
 - **N1. Accessibilità:** contrasto del testo almeno 4,5:1, anche per i numeri estratti; uso completo da tastiera; focus gestito nella finestra modale; estrazione annunciata agli screen reader; animazioni ridotte se richiesto dal sistema.
 - **N2. Dispositivi:** utilizzabile da 360 px di larghezza, senza scorrimento orizzontale. Su telefono, display ed ESTRAI compaiono prima del tabellone.
 - **N3. Browser:** ultime due versioni di Chrome, Edge, Firefox e Safari.
-- **N4. Qualità:** la logica di gioco è separata dall'interfaccia e coperta da test automatici, eseguiti a ogni push.
+- **N4. Qualità:** la logica di gioco è separata dall'interfaccia e coperta da test automatici, eseguiti a ogni pull request e a ogni push su `main`.
 
 ## 7. Licenze
 

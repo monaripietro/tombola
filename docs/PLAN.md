@@ -73,7 +73,7 @@ Node e Playwright servono solo a chi rigenera i PDF o esegue i test. Il sito non
 ### 7. Documentazione e CI (N4)
 - **README:** scopo, link all'app, come si gioca, stampa delle cartelle, sviluppo, struttura, licenze, crediti, screenshot.
 - **Altri documenti:** contributi, codice di condotta, changelog, licenze.
-- **GitHub:** test automatici a ogni push, modelli per issue e pull request.
+- **GitHub:** test automatici a ogni pull request e push su `main`, modelli per issue e pull request.
 
 **Uscita:** CI verde; i comandi del README eseguiti così come sono scritti.
 
@@ -87,7 +87,7 @@ Node e Playwright servono solo a chi rigenera i PDF o esegue i test. Il sito non
 
 ## Batteria di test
 
-Ogni test cita nel nome il requisito che verifica. `npm test` esegue tutto; la CI lo ripete a ogni push e **blocca la pubblicazione** se un test fallisce.
+Ogni test cita nel nome il requisito che verifica. `npm test` esegue tutto; la CI lo ripete a ogni pull request e a ogni push su `main`, e **blocca la pubblicazione** se un test fallisce.
 
 ### Logica di gioco: `tests/game.test.mjs`
 
