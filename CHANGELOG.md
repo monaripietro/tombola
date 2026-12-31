@@ -1,6 +1,24 @@
 # Registro delle modifiche
 
-## 1.0.0 (non ancora pubblicata)
+## 1.1.0
+
+### Aggiunto
+- Cartelle in bianco e nero con disegni al tratto, da colorare e con meno inchiostro.
+- Riconoscimento automatico di chi vince, anche in più d'uno, e passaggio al premio successivo.
+- Estrazione automatica con pausa.
+- Opzioni: scelta e velocità della voce, solo nome senza numero, schermo semplice.
+- Tocca una figura per riascoltarne il nome.
+- Schermo sempre acceso durante la partita, dove possibile.
+
+### Cambiato
+- Nuovo aspetto con quattro sezioni; su tablet e computer il gioco sta in una sola schermata.
+- La vincita si controlla toccando il codice della cartella, senza scrivere.
+- Cartelle a colori senza fondi colorati. Numeri e figure sono gli stessi: quelle già stampate restano valide.
+
+### Corretto
+- L'app usava la prima voce italiana dell'elenco invece di quella scelta dal dispositivo.
+
+## 1.0.0 (31 dicembre 2026)
 
 ### Aggiunto
 - 24 cartelle in PDF A4 da scaricare: tutte, per serie o singole.

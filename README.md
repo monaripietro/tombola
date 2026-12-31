@@ -8,27 +8,29 @@ La tombola per bambini che **non conoscono ancora i numeri**. A ogni numero da 1
 
 ## Come si gioca
 
-1. **Stampa le cartelle** dalla sezione «Cartelle da stampare»: una per foglio A4 orizzontale, anche in bianco e nero. Danne una a ogni bambino, con fagioli, bottoni o tappi come segnalini.
-2. **Premi Estrai.** L'app mostra la figura e dice numero e nome. «Ripeti» li pronuncia di nuovo.
+1. **Stampa le cartelle** dalla sezione «Cartelle», a colori o in bianco e nero: una per foglio A4 orizzontale. Danne una a ogni bambino, con fagioli, bottoni o tappi come segnalini.
+2. **Premi Estrai.** L'app mostra la figura e ne dice il nome. Tocca la figura per riascoltarlo, o «Da solo» per far estrarre l'app a intervalli regolari.
 3. **Copri la figura** se è sulla tua cartella.
-4. **Quando qualcuno vince**, scrivi in «Controlla una vincita» il codice stampato in alto sulla cartella, per esempio `A1`. L'app dice se il premio è valido.
+4. **Quando qualcuno vince**, tocca in «Vincite» il codice stampato in alto sulla sua cartella, per esempio `A1`. Se all'inizio segni in «Chi gioca?» le cartelle distribuite, l'app annuncia le vincite da sola.
 
 | Premio | Figure uscite |
 |---|---|
 | Ambo, terna, quaterna, cinquina | 2, 3, 4, 5 **sulla stessa riga** |
 | Tombola | tutte le 15 della cartella |
 
-Il premio in gioco si sceglie a mano in «Si gioca per». La partita resta salvata nel browser: se ricarichi la pagina, riprende da dove eri.
+Dopo ogni vincita l'app passa al premio successivo; puoi anche sceglierlo a mano. La partita resta salvata nel browser: se ricarichi la pagina, riprende da dove eri.
 
 ## Le cartelle
 
-![Cartella A1: tre righe con 15 figure e i rispettivi numeri](docs/img/cartella-A1.png)
+| A colori | In bianco e nero |
+|---|---|
+| ![Cartella A6 con figure a colori](assets/anteprime/colori.png) | ![Cartella A6 con disegni al tratto](assets/anteprime/bianco-nero.png) |
 
-Sono 24, divise in quattro serie (A–D) da sei. Le sei cartelle di una serie contengono insieme tutti i 90 numeri, una sola volta. Si scaricano tutte insieme, per serie o singolarmente.
+Sono 24, divise in quattro serie (A–D) da sei. Le sei cartelle di una serie contengono insieme tutti i 90 numeri, una sola volta. Si scaricano tutte insieme, per serie o singolarmente. Le due versioni hanno gli stessi numeri; quella in bianco e nero usa solo linee sottili, consuma meno inchiostro e si può colorare.
 
 ## Limiti noti
 
-- La voce dipende dal dispositivo. Se manca quella italiana, l'app lo segnala e il nome va letto da un adulto.
+- La voce dipende dal dispositivo. Se manca quella italiana, l'app lo segnala e il nome va letto da un adulto. Se pronuncia male una parola, provane un'altra in «Opzioni».
 - Con cartelle diverse da queste puoi inserire i numeri, ma l'app controlla solo che siano usciti, non che siano sulla stessa riga.
 
 ## Sviluppo
@@ -53,7 +55,7 @@ npm test
 | `js/cards.js` | le 24 cartelle, generate da `npm run cards` |
 | `js/game.js` | logica di gioco |
 | `js/app.js` | interfaccia e voce |
-| `cartelle/` | i PDF, generati da `npm run pdf` |
+| `cartelle/`, `cartelle/bn/` | i PDF a colori e in bianco e nero, generati da `npm run pdf` |
 | `tests/` | test di logica, cartelle, PDF e browser |
 
 Requisiti e scelte sono descritti nella [specifica](docs/SPEC.md); il percorso di realizzazione e l'elenco dei test nel [piano](docs/PLAN.md). Per contribuire leggi [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -5,17 +5,29 @@
   const cards = globalThis.TombolaCards;
   const { PHASES, TOMBOLA, TOTAL, ...logic } = globalThis.TombolaGame;
 
-  const STORAGE_KEY = 'tombola-emoji';
+  const GAME_KEY = 'tombola-emoji';
+  const SETTINGS_KEY = 'tombola-emoji-opzioni';
+  const DEFAULTS = { speak: true, number: true, rate: '0.9', voice: '', pause: '8', simple: false, style: 'color' };
+  const VIEWS = ['gioca', 'vincite', 'cartelle', 'opzioni'];
   const ROLL_STEPS = 10;
   const ROLL_MS = 50;
 
   const $ = (id) => document.getElementById(id);
   const item = (n) => data[n - 1];
+  const list = (words) => new Intl.ListFormat('it').format(words);
+  const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  function element(tag, className, text) {
+  function element(tag, className, ...children) {
     const el = document.createElement(tag);
     if (className) el.className = className;
-    if (text !== undefined) el.textContent = text;
+    el.append(...children);
+    return el;
+  }
+
+  function button(className, label, onClick) {
+    const el = element('button', className, label);
+    el.type = 'button';
+    el.addEventListener('click', onClick);
     return el;
   }
 
@@ -27,57 +39,118 @@
   }
 
   // --- Salvataggio: il gioco funziona anche se il browser lo impedisce ---
-  function load() {
-    try { return logic.restore(localStorage.getItem(STORAGE_KEY)); } catch { return logic.newGame(); }
-  }
-  function save() {
-    try { localStorage.setItem(STORAGE_KEY, logic.serialize(game)); } catch { /* non disponibile */ }
+  const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
+  const write = (key, value) => { try { localStorage.setItem(key, value); } catch { /* non disponibile */ } };
+
+  function loadSettings() {
+    const settings = { ...DEFAULTS };
+    try {
+      const saved = JSON.parse(read(SETTINGS_KEY)) ?? {};
+      for (const key of Object.keys(DEFAULTS)) if (typeof saved[key] === typeof DEFAULTS[key]) settings[key] = saved[key];
+    } catch { /* opzioni corrotte: valgono quelle iniziali */ }
+    return settings;
   }
 
-  let game = load();
+  const settings = loadSettings();
+  let game = logic.restore(read(GAME_KEY), cards);
   let rollTimer = null;
+  let autoTimer = null;
+  let auto = false;
+
+  const save = () => write(GAME_KEY, logic.serialize(game));
 
   // --- Voce ---
   const synth = window.speechSynthesis;
   const canSpeak = Boolean(synth && window.SpeechSynthesisUtterance);
   const showVoiceNotice = () => { $('voice-notice').hidden = false; };
-  const italianVoice = () => synth.getVoices().find((v) => /^it\b/i.test(v.lang));
+  const italianVoices = () => synth.getVoices().filter((v) => /^it\b/i.test(v.lang));
 
-  function checkVoices() {
+  function refreshVoices() {
+    const voices = italianVoices();
     // Un elenco vuoto non basta per dire che la voce manca: alcuni browser lo riempiono tardi.
-    if (synth.getVoices().length) $('voice-notice').hidden = Boolean(italianVoice());
+    if (synth.getVoices().length) $('voice-notice').hidden = voices.length > 0;
+    const option = (value, text) => { const o = element('option', '', text); o.value = value; return o; };
+    $('opt-voice').replaceChildren(option('', 'Scelta dal dispositivo'), ...voices.map((v) => option(v.voiceURI, v.name)));
+    $('opt-voice').value = voices.some((v) => v.voiceURI === settings.voice) ? settings.voice : '';
   }
 
-  function speak(text, rate = 1, pitch = 1) {
-    if (!canSpeak) return;
+  function speak(text) {
+    if (!canSpeak || !settings.speak) return;
     synth.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'it-IT';
-    utterance.voice = italianVoice() ?? null;
-    utterance.rate = rate;
-    utterance.pitch = pitch;
+    // Senza una scelta esplicita decide il sistema: la prima voce dell'elenco può essere di bassa qualità.
+    const voice = settings.voice && italianVoices().find((v) => v.voiceURI === settings.voice);
+    if (voice) utterance.voice = voice;
+    utterance.rate = Number(settings.rate);
     utterance.onerror = (e) => {
       if (!['canceled', 'interrupted', 'not-allowed'].includes(e.error)) showVoiceNotice();
     };
     synth.speak(utterance);
   }
 
-  const speakNumber = (n) => speak(`${n}. ${item(n).t}`, 0.9, 1.1);
+  const phrase = (n) => (settings.number ? `${n}. ${item(n).t}` : item(n).t);
 
-  // --- Disegno della pagina ---
+  // --- Schermo acceso durante la partita ---
+  let wakeLock = null;
+  async function keepAwake() {
+    if (wakeLock || !navigator.wakeLock) return;
+    try {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } catch { /* non consentito: nessuna conseguenza sul gioco */ }
+  }
+
+  // --- Sezioni ---
+  function showView() {
+    const name = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : VIEWS[0];
+    VIEWS.forEach((v) => { $(`view-${v}`).hidden = v !== name; });
+    document.querySelectorAll('.tabs a').forEach((a) => {
+      if (a.hash === `#${name}`) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+    if (name !== 'gioca') setAuto(false);
+    scrollTo(0, 0);
+  }
+
+  // --- Schermata di gioco ---
+  // Il premio è disegnato a caselle, per chi non sa leggere: 2 per l'ambo, 15 per la tombola.
+  function dots(phase) {
+    const box = element('span', phase === TOMBOLA ? 'dots full' : 'dots');
+    box.setAttribute('aria-hidden', 'true');
+    const total = phase === TOMBOLA ? 15 : 5;
+    for (let i = 0; i < total; i++) box.append(element('i', i < PHASES[phase].target ? 'on' : ''));
+    return box;
+  }
+
   function showNumber(n, name = item(n).t) {
-    $('display-image').replaceChildren(picture(n));
+    $('figure').replaceChildren(picture(n));
     $('display-number').textContent = n;
     $('display-name').textContent = name;
   }
 
   function buildBoard() {
-    $('board').replaceChildren(...data.map(({ n, t }) => {
-      const cell = element('li', 'cell');
+    $('board').append(...data.map(({ n, t }) => {
+      const cell = button('cell', '', () => speak(phrase(n)));
       cell.id = `cell-${n}`;
-      cell.append(picture(n, t), element('span', '', n));
+      cell.tabIndex = n === 1 ? 0 : -1;
+      cell.append(picture(n), element('span', '', String(n)));
+      cell.dataset.name = t;
       return cell;
     }));
+    // Una sola tappa con Tab; dentro il tabellone ci si muove con le frecce.
+    $('board').addEventListener('keydown', (event) => {
+      const cells = [...$('board').children];
+      const from = cells.indexOf(document.activeElement);
+      const columns = cells.filter((c) => c.offsetTop === cells[0].offsetTop).length;
+      const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns, ArrowUp: -columns }[event.key];
+      const next = step && cells[from + step];
+      if (!next) return;
+      event.preventDefault();
+      cells[from].tabIndex = -1;
+      next.tabIndex = 0;
+      next.focus();
+    });
   }
 
   function render() {
@@ -85,173 +158,150 @@
     if (last) {
       showNumber(last);
     } else {
-      $('display-image').replaceChildren(element('span', 'display-empty', '?'));
+      $('figure').replaceChildren(element('span', 'question', '?'));
       $('display-number').textContent = '';
       $('display-name').textContent = 'Pronti?';
     }
 
-    data.forEach(({ n }) => {
+    data.forEach(({ n, t }) => {
       const cell = $(`cell-${n}`);
-      cell.classList.toggle('active', game.extracted.includes(n));
+      const out = game.extracted.includes(n);
+      cell.classList.toggle('active', out);
       cell.classList.toggle('last', n === last);
+      cell.setAttribute('aria-label', `${n}, ${t}${out ? ', uscito' : ''}`);
     });
     $('count').textContent = game.extracted.length;
 
     const previous = game.extracted.slice(0, -1).slice(-3).reverse();
-    $('history').replaceChildren(...(previous.length
-      ? previous.map((n) => {
-        const box = element('div', 'history-item');
-        box.append(picture(n, item(n).t), element('span', '', n));
-        return box;
-      })
-      : [element('p', 'empty', 'Ancora nessuno')]));
-    renderPhases();
-  }
-
-  function renderPhases() {
-    $('phases').querySelectorAll('button').forEach((button, i) => {
-      button.setAttribute('aria-pressed', String(i === game.phase));
-      button.classList.toggle('done', i < game.phase);
-    });
-  }
-
-  function buildPhases() {
-    $('phases').replaceChildren(...PHASES.map(({ name }, i) => {
-      const button = element('button', 'phase', name);
-      button.type = 'button';
-      button.addEventListener('click', () => {
-        game.phase = i;
-        save();
-        renderPhases();
-        speak(`Adesso giochiamo per: ${name}`);
-      });
-      return button;
-    }));
-  }
-
-  function buildDownloads() {
-    const series = {};
-    Object.keys(cards).forEach((code) => { (series[code[0]] ??= []).push(code); });
-    const link = (text, file, label) => {
-      const a = element('a', '', text);
-      a.href = `cartelle/${file}.pdf`;
-      a.download = '';
-      a.setAttribute('aria-label', label);
-      return a;
-    };
-    $('series').replaceChildren(...Object.entries(series).map(([letter, codes]) => {
-      const box = element('div', 'series-item');
-      const list = element('div', 'series-cards');
-      list.append(...codes.map((code) => link(code, `cartella-${code}`, `Scarica la cartella ${code}`)));
-      const all = link(`Tutta la serie ${letter}`, `tombola-serie-${letter}`, `Scarica tutta la serie ${letter}, 6 cartelle`);
-      all.className = 'series-all';
-      box.append(element('h3', '', `Serie ${letter}`), list, all);
+    $('history').replaceChildren(...previous.map((n) => {
+      const box = button('history-item', '', () => speak(phrase(n)));
+      box.setAttribute('aria-label', `Riascolta ${n}, ${item(n).t}`);
+      box.append(picture(n), element('span', '', String(n)));
       return box;
     }));
+    renderWins();
   }
 
-  function openDialog(title, message, card) {
+  // --- Premi e cartelle ---
+  function renderWins() {
+    $('goal').replaceChildren(element('span', '', 'Si gioca per '), element('b', '', PHASES[game.phase].name), dots(game.phase));
+    $('phases').replaceChildren(...PHASES.map(({ name }, i) => {
+      const box = element('div', 'phase-box');
+      const choose = button('phase', name, () => {
+        game.phase = i;
+        save();
+        renderWins();
+        $('phases').querySelectorAll('.phase')[i].focus();
+        speak(`Adesso giochiamo per: ${name}`);
+      });
+      choose.append(dots(i));
+      choose.setAttribute('aria-pressed', String(i === game.phase));
+      box.append(choose, ...game.wins[i].map((code) => {
+        const remove = button('win', `${code} ✕`, () => {
+          game.wins[i] = game.wins[i].filter((c) => c !== code);
+          save();
+          renderWins();
+          $('phases').querySelectorAll('.phase')[i].focus();
+        });
+        remove.setAttribute('aria-label', `Togli ${name} alla cartella ${code}`);
+        return remove;
+      }));
+      return box;
+    }));
+    $('players').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(game.players.includes(b.textContent))));
+    const n = game.players.length;
+    $('players-count').textContent = n === 0 ? 'Nessuna cartella segnata.' : n === 1 ? '1 cartella in gioco.' : `${n} cartelle in gioco.`;
+  }
+
+  const codeGrid = (onClick) => Object.keys(cards).map((code) => button(`code s${code[0]}`, code, () => onClick(code)));
+
+  function buildCodes() {
+    $('check-cards').append(...codeGrid(checkCard));
+    $('check-cards').querySelectorAll('button').forEach((b) => b.setAttribute('aria-label', `Controlla la cartella ${b.textContent}`));
+    $('players').append(...codeGrid((code) => {
+      game.players = game.players.includes(code) ? game.players.filter((c) => c !== code) : [...game.players, code];
+      save();
+      renderWins();
+    }));
+  }
+
+  // --- Finestra ---
+  function openDialog({ title, message, codes = [], party = false, actions = [] }) {
+    setAuto(false);
     $('dialog-title').textContent = title;
     $('dialog-message').textContent = message;
-    $('dialog-card').replaceChildren(...(card ? [card] : []));
+    $('dialog-cards').replaceChildren(...codes.map(cardTable));
+    $('confetti').replaceChildren(...(party && !reducedMotion() ? Array.from({ length: 24 }, (_, i) => {
+      const piece = picture([6, 7, 10, 17, 29, 90][i % 6]);
+      piece.style.cssText = `left:${(i * 41) % 100}%;animation-delay:${(i % 8) * 0.12}s`;
+      return piece;
+    }) : []));
+    const close = (after) => () => { $('dialog').close(); after?.(); };
+    const buttons = [...actions, { label: actions.length ? 'No' : 'Continua', className: actions.length ? 'light' : 'blue' }];
+    $('dialog-actions').replaceChildren(...buttons.map(({ label, className, run }) => button(`button ${className}`, label, close(run))));
     if (!$('dialog').open) $('dialog').showModal();
+    $('dialog').scrollTop = 0;
   }
 
-  // --- Estrazione ---
-  function stopRoll() {
-    clearInterval(rollTimer);
-    rollTimer = null;
-    $('draw').removeAttribute('aria-disabled');
-  }
-
-  function finishDraw() {
-    stopRoll();
-    const n = logic.draw(game);
-    save();
-    render();
-    $('announcer').textContent = `${n}, ${item(n).t}`;
-    speakNumber(n);
-  }
-
-  function startDraw() {
-    if (rollTimer !== null) return;
-    if (game.extracted.length === TOTAL) {
-      openDialog('Finito!', 'Tutti i numeri sono stati estratti.');
-      return;
-    }
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      finishDraw();
-      return;
-    }
-    // aria-disabled invece di disabled: il pulsante non perde il focus da tastiera.
-    $('draw').setAttribute('aria-disabled', 'true');
-    let step = 0;
-    rollTimer = setInterval(() => {
-      if (++step >= ROLL_STEPS) finishDraw();
-      else showNumber(Math.floor(Math.random() * TOTAL) + 1, '…');
-    }, ROLL_MS);
-  }
-
-  function resetGame() {
-    if (!confirm('Vuoi davvero ricominciare la partita?')) return;
-    stopRoll();
-    game = logic.newGame();
-    save();
-    $('check-input').value = '';
-    showResult('');
-    $('announcer').textContent = '';
-    render();
-    speak('Partita ricominciata. Buon divertimento!');
-  }
-
-  // --- Verifica ---
-  function showResult(text, kind = '') {
-    $('check-result').textContent = text;
-    $('check-result').dataset.kind = kind;
-  }
-
-  function cardTable(card) {
-    const table = element('table', 'mini-card');
-    card.forEach((row) => {
+  function cardTable(code) {
+    const table = element('table', 'mini-card', element('caption', '', `Cartella ${code}`));
+    cards[code].forEach((row) => {
       const tr = table.insertRow();
       row.forEach((n) => {
         const td = tr.insertCell();
         if (!n) return;
         const out = game.extracted.includes(n);
         td.className = out ? 'out' : 'in';
-        td.append(picture(n, item(n).t), element('span', '', n));
-        if (out) td.append(element('span', 'visually-hidden', 'uscito'));
+        td.append(picture(n, item(n).t), element('span', '', String(n)));
+        if (out) td.append(element('span', 'visually-hidden', ' uscito'));
       });
     });
     return table;
   }
 
-  function checkCode(code) {
-    const card = Object.hasOwn(cards, code) ? cards[code] : null;
-    if (!card) {
-      showResult(`La cartella ${code} non esiste. I codici vanno da A1 a D6.`, 'error');
+  function celebrate(codes, prefix = '') {
+    const { name } = PHASES[game.phase];
+    logic.award(game, codes);
+    save();
+    renderWins();
+    const who = `${codes.length > 1 ? 'Le cartelle' : 'La cartella'} ${list(codes)} ${codes.length > 1 ? 'hanno' : 'ha'} fatto ${name}!`;
+    const next = PHASES[game.phase + 1];
+    openDialog({
+      title: `${name}!`,
+      message: next ? `${who} Dalla prossima estrazione si gioca per ${next.name}.` : who,
+      codes,
+      party: true,
+    });
+    speak(`${prefix}Complimenti! ${who}`);
+  }
+
+  function checkCard(code) {
+    const { won, best } = logic.checkCard(game, cards[code]);
+    if (won) {
+      celebrate([code]);
       return;
     }
     const { name, target } = PHASES[game.phase];
-    const { won, best } = logic.checkCard(game, card);
     const where = game.phase === TOMBOLA ? 'sulla cartella' : 'sulla stessa riga';
-    const usciti = best === 1 ? '1 numero uscito' : `${best} numeri usciti`;
-    const message = won
-      ? `La cartella ${code} ha fatto ${name}!`
-      : `${best ? usciti[0].toUpperCase() + usciti.slice(1) : 'Nessun numero uscito'} ${where}: per ${name} ne servono ${target}.`;
-    showResult(won ? message : `Cartella ${code}: ${name} non ancora.`, won ? 'ok' : 'error');
-    openDialog(won ? `${name}!` : 'Non ancora', message, cardTable(card));
-    speak(won ? `Complimenti! ${name}!` : `Non ancora. ${message}`);
+    const found = best === 0 ? 'Nessuna figura uscita' : best === 1 ? '1 figura uscita' : `${best} figure uscite`;
+    const message = `${found} ${where}: per ${name} ne servono ${target}.`;
+    openDialog({ title: 'Non ancora', message, codes: [code] });
+    speak(`Non ancora. ${message}`);
+  }
+
+  function showResult(text, kind = '') {
+    $('check-result').textContent = text;
+    $('check-result').dataset.kind = kind;
   }
 
   function checkNumbers(text) {
     const { numbers, invalid } = logic.parseNumbers(text);
     if (invalid.length) {
-      showResult(`Valori non validi: ${invalid.join(', ')}. Usa numeri da 1 a 90 o un codice come A1.`, 'error');
+      showResult(`Valori non validi: ${invalid.join(', ')}. Usa numeri da 1 a 90.`, 'error');
       return;
     }
     if (!numbers.length) {
-      showResult('Scrivi il codice della cartella o almeno un numero.', 'error');
+      showResult('Scrivi almeno un numero.', 'error');
       return;
     }
     const missing = logic.missing(game, numbers);
@@ -275,28 +325,166 @@
     speak(message);
   }
 
+  // --- Estrazione ---
+  function stopRoll() {
+    clearInterval(rollTimer);
+    rollTimer = null;
+    $('draw').removeAttribute('aria-disabled');
+  }
+
+  function finishDraw() {
+    stopRoll();
+    logic.advance(game);
+    const n = logic.draw(game);
+    save();
+    render();
+    $('announcer').textContent = `${n}, ${item(n).t}`;
+    // Un premio già assegnato non viene annunciato di nuovo (succede solo dopo la tombola).
+    const winners = game.wins[game.phase].length ? [] : logic.winners(game, cards);
+    if (winners.length) celebrate(winners, `${phrase(n)}. `);
+    else speak(phrase(n));
+    if (auto) scheduleAuto();
+  }
+
+  function startDraw() {
+    if (rollTimer !== null) return;
+    clearTimeout(autoTimer);
+    if (game.extracted.length === TOTAL) {
+      openDialog({
+        title: 'Finito!',
+        message: 'Tutte le figure sono uscite. Vuoi giocare ancora?',
+        actions: [{ label: 'Nuova partita', className: 'blue', run: resetGame }],
+      });
+      return;
+    }
+    keepAwake();
+    if (reducedMotion()) {
+      finishDraw();
+      return;
+    }
+    // aria-disabled invece di disabled: il pulsante non perde il focus da tastiera.
+    $('draw').setAttribute('aria-disabled', 'true');
+    let step = 0;
+    rollTimer = setInterval(() => {
+      if (++step >= ROLL_STEPS) finishDraw();
+      else showNumber(Math.floor(Math.random() * TOTAL) + 1, '…');
+    }, ROLL_MS);
+  }
+
+  // --- Estrazione automatica ---
+  function scheduleAuto() {
+    clearTimeout(autoTimer);
+    autoTimer = setTimeout(startDraw, Number(settings.pause) * 1000);
+  }
+
+  function setAuto(on) {
+    auto = on;
+    clearTimeout(autoTimer);
+    const icon = element('span', '', on ? '⏸️' : '▶️');
+    icon.setAttribute('aria-hidden', 'true');
+    $('auto').replaceChildren(icon, on ? ' Pausa' : ' Da solo');
+    $('auto').setAttribute('aria-pressed', String(on));
+  }
+
+  function resetGame() {
+    stopRoll();
+    setAuto(false);
+    game = logic.newGame(game.players);
+    save();
+    $('check-input').value = '';
+    showResult('');
+    $('announcer').textContent = '';
+    render();
+    location.hash = '#gioca';
+    speak('Nuova partita. Buon divertimento!');
+  }
+
+  // --- Cartelle da scaricare ---
+  function renderDownloads() {
+    const folder = settings.style === 'bn' ? 'cartelle/bn/' : 'cartelle/';
+    const link = (className, text, file, label) => {
+      const a = element('a', className, text);
+      a.href = `${folder}${file}.pdf`;
+      a.download = settings.style === 'bn' ? `${file}-bn.pdf` : `${file}.pdf`;
+      a.setAttribute('aria-label', label);
+      return a;
+    };
+    const all = $('download-all');
+    all.href = `${folder}tombola-tutte.pdf`;
+    all.download = settings.style === 'bn' ? 'tombola-tutte-bn.pdf' : 'tombola-tutte.pdf';
+    const series = {};
+    Object.keys(cards).forEach((code) => { (series[code[0]] ??= []).push(code); });
+    $('series').replaceChildren(...Object.entries(series).map(([letter, codes]) => element('div', 'series-item',
+      element('h3', '', `Serie ${letter}`),
+      element('div', 'series-cards', ...codes.map((code) => link(`code s${letter}`, code, `cartella-${code}`, `Scarica la cartella ${code}`))),
+      link('series-all', `Tutta la serie ${letter}`, `tombola-serie-${letter}`, `Tutta la serie ${letter}, 6 cartelle`))));
+  }
+
+  // --- Opzioni ---
+  function applySettings() {
+    document.body.classList.toggle('simple', settings.simple);
+    renderDownloads();
+  }
+
+  function bindSettings() {
+    for (const key of ['speak', 'number', 'simple']) {
+      $(`opt-${key}`).checked = settings[key];
+      $(`opt-${key}`).addEventListener('change', (e) => changeSetting(key, e.target.checked));
+    }
+    for (const key of ['rate', 'pause', 'voice']) {
+      if (key !== 'voice') $(`opt-${key}`).value = settings[key];
+      $(`opt-${key}`).addEventListener('change', (e) => changeSetting(key, e.target.value));
+    }
+    document.getElementsByName('style').forEach((radio) => {
+      radio.checked = radio.value === settings.style;
+      radio.addEventListener('change', () => changeSetting('style', radio.value));
+    });
+  }
+
+  function changeSetting(key, value) {
+    settings[key] = value;
+    write(SETTINGS_KEY, JSON.stringify(settings));
+    if (key === 'speak' && !value && canSpeak) synth.cancel();
+    applySettings();
+  }
+
   // --- Avvio ---
+  const repeat = () => { if (rollTimer === null && game.extracted.length) speak(phrase(game.extracted.at(-1))); };
   $('draw').addEventListener('click', startDraw);
-  $('repeat').addEventListener('click', () => {
-    if (rollTimer === null && game.extracted.length) speakNumber(game.extracted.at(-1));
+  $('repeat').addEventListener('click', repeat);
+  $('figure').addEventListener('click', repeat);
+  $('auto').addEventListener('click', () => {
+    setAuto(!auto);
+    if (auto) startDraw();
   });
-  $('reset').addEventListener('click', resetGame);
+  $('reset').addEventListener('click', () => openDialog({
+    title: 'Nuova partita?',
+    message: 'Le figure uscite e i premi di questa partita andranno persi.',
+    actions: [{ label: 'Sì, ricomincia', className: 'red', run: resetGame }],
+  }));
+  $('try-voice').addEventListener('click', () => speak(`${phrase(16)}. Adesso giochiamo per: Ambo`));
   $('check-form').addEventListener('submit', (event) => {
     event.preventDefault();
-    const text = $('check-input').value;
-    const code = logic.parseCode(text);
-    if (code) checkCode(code);
-    else checkNumbers(text);
+    const code = logic.parseCode($('check-input').value);
+    if (code && Object.hasOwn(cards, code)) checkCard(code);
+    else checkNumbers($('check-input').value);
+  });
+  addEventListener('hashchange', showView);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) setAuto(false);
+    else if (game.extracted.length) keepAwake();
   });
 
   buildBoard();
-  buildPhases();
-  buildDownloads();
+  buildCodes();
+  bindSettings();
+  applySettings();
   render();
+  showView();
 
   if (canSpeak) {
-    checkVoices();
-    synth.addEventListener?.('voiceschanged', checkVoices);
+    refreshVoices();
+    synth.addEventListener?.('voiceschanged', refreshVoices);
   } else {
     showVoiceNotice();
   }

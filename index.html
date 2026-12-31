@@ -5,85 +5,133 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Tombola delle Emoji</title>
   <meta name="description" content="La tombola per bambini che non conoscono ancora i numeri: a ogni numero corrisponde una figura. Cartelle gratuite da stampare.">
-  <meta name="theme-color" content="#f0f9ff">
+  <meta name="theme-color" content="#2a2a86">
   <link rel="canonical" href="https://tombola.monaripietro.it/">
   <link rel="icon" type="image/svg+xml" href="assets/emoji/16.svg">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header class="page-header">
-    <h1>Tombola Emoji</h1>
-    <p>Ascolta, guarda la figura e coprila sulla tua cartella</p>
-    <a class="header-link" href="#cartelle">Stampa le cartelle</a>
+  <header class="top">
+    <h1>Tombola <span>Emoji</span></h1>
+    <nav class="tabs" aria-label="Sezioni">
+      <a href="#gioca"><span aria-hidden="true">🎲</span>Gioca</a>
+      <a href="#vincite"><span aria-hidden="true">🏆</span>Vincite</a>
+      <a href="#cartelle"><span aria-hidden="true">🖨️</span>Cartelle</a>
+      <a href="#opzioni"><span aria-hidden="true">⚙️</span>Opzioni</a>
+    </nav>
   </header>
 
   <main>
     <noscript><p class="notice">Per giocare serve JavaScript. Attivalo nelle impostazioni del browser.</p></noscript>
     <p id="voice-notice" class="notice" hidden>Su questo dispositivo la voce italiana non è disponibile: leggi tu il nome della figura ad alta voce.</p>
 
-    <div class="game">
-      <div class="controls">
-        <section class="panel display" aria-label="Ultimo estratto">
-          <div id="display-image" class="display-image"></div>
-          <p id="display-name" class="display-name"></p>
-          <p id="display-number" class="display-number"></p>
-        </section>
-        <p id="announcer" class="visually-hidden" aria-live="polite"></p>
-
+    <section id="view-gioca" class="view play" aria-label="Gioca">
+      <div class="stage">
+        <p id="goal" class="goal"></p>
+        <button id="figure" class="figure" type="button" aria-label="Riascolta la figura"></button>
+        <p id="display-name" class="display-name"></p>
+        <p id="display-number" class="display-number"></p>
         <div class="actions">
-          <button id="draw" class="button button-draw" type="button"><span aria-hidden="true">🎲</span> Estrai</button>
-          <button id="repeat" class="button button-repeat" type="button"><span aria-hidden="true">🔊</span> Ripeti</button>
-          <button id="reset" class="button button-reset" type="button"><span aria-hidden="true">🔄</span> Ricomincia</button>
+          <button id="draw" class="button draw" type="button"><span aria-hidden="true">🎲</span> Estrai</button>
+          <button id="repeat" class="button light" type="button"><span aria-hidden="true">🔊</span> Ripeti</button>
+          <button id="auto" class="button light" type="button" aria-pressed="false"><span aria-hidden="true">▶️</span> Da solo</button>
         </div>
-
-        <section class="panel">
-          <h2>Estratti prima</h2>
+        <div class="before">
+          <h2>Prima</h2>
           <div id="history" class="history"></div>
-        </section>
+        </div>
+        <p id="announcer" class="visually-hidden" aria-live="polite"></p>
+      </div>
+      <div class="board-wrap">
+        <div id="board" class="board" role="group" aria-label="Tabellone: tocca una figura per ascoltarne il nome"></div>
+        <p class="count"><strong id="count">0</strong> figure uscite su 90</p>
+      </div>
+    </section>
 
-        <section class="panel">
-          <h2 id="phase-title">Si gioca per</h2>
-          <div id="phases" class="phases" role="group" aria-labelledby="phase-title"></div>
-        </section>
-
-        <section class="panel">
-          <h2>Controlla una vincita</h2>
+    <section id="view-vincite" class="view page" aria-label="Vincite" hidden>
+      <div class="panel">
+        <h2 id="phase-title">Per che cosa si gioca?</h2>
+        <div id="phases" class="phases" role="group" aria-labelledby="phase-title"></div>
+      </div>
+      <div class="panel">
+        <h2>Qualcuno ha vinto?</h2>
+        <p>Tocca il codice stampato in alto sulla sua cartella.</p>
+        <div id="check-cards" class="codes"></div>
+        <details>
+          <summary>Usi cartelle diverse da queste?</summary>
           <form id="check-form" novalidate>
-            <label for="check-input">Codice della cartella oppure numeri</label>
+            <label for="check-input">Scrivi i numeri da controllare</label>
             <div class="check-row">
-              <input id="check-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="A1 oppure 5 12 40" aria-describedby="check-result">
-              <button class="button button-check" type="submit">Controlla</button>
+              <input id="check-input" type="text" autocomplete="off" spellcheck="false" placeholder="5 12 40" aria-describedby="check-result">
+              <button class="button blue" type="submit">Controlla</button>
             </div>
           </form>
           <p id="check-result" class="check-result" role="status"></p>
-        </section>
+        </details>
       </div>
+      <div class="panel">
+        <h2>Chi gioca?</h2>
+        <p>Segna le cartelle che avete distribuito: l'app si accorgerà da sola di chi vince.</p>
+        <div id="players" class="codes"></div>
+        <p id="players-count" class="small" role="status"></p>
+      </div>
+    </section>
 
-      <section class="panel board-panel" aria-label="Tabellone">
-        <ol id="board" class="board"></ol>
-        <p class="count">Estratti: <strong id="count">0</strong> su 90</p>
-      </section>
-    </div>
+    <section id="view-cartelle" class="view page" aria-label="Cartelle da stampare" hidden>
+      <div class="panel downloads">
+        <h2>Stampa le cartelle</h2>
+        <p>Una cartella per foglio A4 orizzontale. Danne una a ogni bambino, con fagioli, bottoni o tappi per coprire le figure uscite.</p>
+        <fieldset class="styles">
+          <legend>Come stampi?</legend>
+          <label><input type="radio" name="style" value="color"><img src="assets/anteprime/colori.png" alt="Cartella con figure a colori"><b>A colori</b></label>
+          <label><input type="radio" name="style" value="bn"><img src="assets/anteprime/bianco-nero.png" alt="Cartella con disegni al tratto"><b>In bianco e nero</b><span>Poco inchiostro, figure da colorare</span></label>
+        </fieldset>
+        <p><a id="download-all" class="button blue" href="cartelle/tombola-tutte.pdf" download>Scarica tutte le 24 cartelle</a></p>
+        <div id="series" class="series"></div>
+        <p class="small">Le cartelle sono di <a href="https://github.com/monaripietro">monaripietro</a>, con licenza <a href="https://creativecommons.org/licenses/by/4.0/deed.it" rel="license">CC BY 4.0</a>: puoi copiarle, modificarle e distribuirle citando l'autore.</p>
+      </div>
+    </section>
 
-    <section id="cartelle" class="panel downloads">
-      <h2>Cartelle da stampare</h2>
-      <p>24 cartelle in PDF, una per foglio A4 orizzontale. Dai una cartella a ogni bambino e usa fagioli, bottoni o tappi per coprire le figure estratte.</p>
-      <p><a class="button button-download" href="cartelle/tombola-tutte.pdf" download>Scarica tutte le 24 cartelle</a></p>
-      <div id="series" class="series"></div>
-      <p class="small">Quando qualcuno vince, scrivi in «Controlla una vincita» il codice stampato in alto sulla sua cartella.</p>
-      <p class="small">Le cartelle sono di <a href="https://github.com/monaripietro">monaripietro</a>, con licenza <a href="https://creativecommons.org/licenses/by/4.0/deed.it" rel="license">CC BY 4.0</a>: puoi copiarle, modificarle e distribuirle citando l'autore.</p>
+    <section id="view-opzioni" class="view page" aria-label="Opzioni" hidden>
+      <div class="panel">
+        <h2>Partita</h2>
+        <button id="reset" class="button red" type="button"><span aria-hidden="true">🔄</span> Nuova partita</button>
+        <label class="switch"><input id="opt-simple" type="checkbox"> <span>Schermo semplice<small>Solo la figura e i pulsanti, senza tabellone</small></span></label>
+        <label class="field" for="opt-pause">Quando estrae da solo, aspetta
+          <select id="opt-pause"><option value="5">5 secondi</option><option value="8">8 secondi</option><option value="12">12 secondi</option><option value="20">20 secondi</option></select>
+        </label>
+      </div>
+      <div class="panel">
+        <h2>Voce</h2>
+        <label class="switch"><input id="opt-speak" type="checkbox"> <span>Leggi ad alta voce</span></label>
+        <label class="switch"><input id="opt-number" type="checkbox"> <span>Di' anche il numero<small>Se è spento, dice solo il nome della figura</small></span></label>
+        <label class="field" for="opt-rate">Velocità
+          <select id="opt-rate"><option value="0.7">Lenta</option><option value="0.9">Normale</option><option value="1.1">Veloce</option></select>
+        </label>
+        <label class="field" for="opt-voice">Voce
+          <select id="opt-voice"></select>
+        </label>
+        <button id="try-voice" class="button blue" type="button"><span aria-hidden="true">🔊</span> Prova la voce</button>
+      </div>
+      <div class="panel">
+        <h2>Come si gioca</h2>
+        <ol class="rules">
+          <li>Stampa le cartelle e danne una a ogni bambino.</li>
+          <li>Premi Estrai: compare una figura e la voce ne dice il nome.</li>
+          <li>Chi ha quella figura la copre.</li>
+          <li>Ambo, terna, quaterna e cinquina sono 2, 3, 4 e 5 figure sulla stessa riga. Tombola è tutta la cartella.</li>
+        </ol>
+        <p class="small"><a href="https://github.com/monaripietro/tombola">Codice sorgente</a> con licenza Apache 2.0. Emoji: <a href="https://github.com/googlefonts/noto-emoji">Noto Emoji</a>, Google.</p>
+      </div>
     </section>
   </main>
 
-  <footer class="page-footer">
-    <p><a href="https://github.com/monaripietro/tombola">Codice sorgente</a> con licenza Apache 2.0. Emoji: <a href="https://github.com/googlefonts/noto-emoji">Noto Emoji</a>, Google, Apache 2.0.</p>
-  </footer>
-
   <dialog id="dialog" aria-labelledby="dialog-title">
+    <div id="confetti" class="confetti" aria-hidden="true"></div>
     <h2 id="dialog-title"></h2>
     <p id="dialog-message"></p>
-    <div id="dialog-card"></div>
-    <form method="dialog"><button class="button button-check" autofocus>Chiudi</button></form>
+    <div id="dialog-cards"></div>
+    <div id="dialog-actions" class="dialog-actions"></div>
   </dialog>
 
   <script src="js/data.js"></script>
