@@ -22,7 +22,7 @@ tombola/
 │   └── build-pdf.mjs           crea i PDF
 ├── tests/                      test della logica, delle cartelle e del browser
 ├── docs/                       SPEC.md, PLAN.md
-├── .github/                    CI, modelli per issue e pull request
+├── .github/                    CI, pubblicazione su Pages, modelli per issue e pull request
 ├── README.md · CONTRIBUTING.md · CODE_OF_CONDUCT.md · CHANGELOG.md
 ├── LICENSE · LICENSE-CONTENT.md · THIRD_PARTY_NOTICES.md
 └── package.json                solo strumenti di sviluppo
@@ -78,10 +78,12 @@ Node e Playwright servono solo a chi rigenera i PDF o esegue i test. Il sito non
 **Uscita:** CI verde; i comandi del README eseguiti così come sono scritti.
 
 ### 8. Pubblicazione
+- Stato al 31 dicembre 2026: `tombola.monaripietro.it` risponde in HTTPS, ma con errore 404. Non risultano pubblicazioni e `main` non contiene un file `CNAME`: la sorgente di Pages è probabilmente «GitHub Actions», da confermare.
+- Aggiungere un workflow che, a ogni push su `main`, esegue i test e pubblica il sito.
 - Verifica finale contro la specifica, requisito per requisito.
 - Pull request verso `main` solo su richiesta. Il merge spetta al proprietario del repository.
 
-**Uscita:** sito raggiungibile all'URL stampato sulle cartelle.
+**Uscita:** `https://tombola.monaripietro.it/` mostra l'app e i PDF si scaricano.
 
 ## Punto di controllo
 
@@ -89,6 +91,6 @@ La cartella di prova della fase 5 viene mostrata al committente **prima** di gen
 
 ## Azioni del proprietario
 
-1. Approvare specifica e piano, con i punti da confermare in [SPEC.md, sezione 10](SPEC.md#10-punti-da-confermare).
-2. Verificare in *Settings → Pages* che la sorgente sia il branch `main`, cartella `/ (root)`.
+1. Approvare specifica e piano, con il punto da confermare in [SPEC.md, sezione 10](SPEC.md#10-punto-da-confermare).
+2. Verificare in *Settings → Pages* che la sorgente sia **GitHub Actions** e che *Enforce HTTPS* sia attivo. Con la sorgente «Deploy from a branch» il workflow di pubblicazione fallirebbe.
 3. Facoltativo: impostare l'URL dell'app nel campo *Website* del repository.

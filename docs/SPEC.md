@@ -37,6 +37,7 @@ Permettere di giocare una partita di tombola anche a **bambini che non conoscono
 | D6 | PDF generati una volta con uno script e inclusi nel repository | Il download non richiede librerie nel browser. L'app conosce già tutte le cartelle, quindi può verificarle |
 | D7 | Tailwind via CDN sostituito da CSS proprio; font Fredoka incluso nel repository | Richiesto da V1 e V3; l'app funziona senza rete |
 | D8 | Script JavaScript classici, non moduli ES | I browser bloccano i moduli ES nelle pagine aperte da disco (V3) |
+| D9 | L'URL pubblico è `https://tombola.monaripietro.it/`, dominio personalizzato su GitHub Pages | Scelta del committente. L'indirizzo `monaripietro.github.io/tombola/` vi reindirizza |
 
 ## 4. Requisiti funzionali
 
@@ -95,7 +96,7 @@ Permettere di giocare una partita di tombola anche a **bambini che non conoscono
 - **C10.** Leggibile anche in bianco e nero: nessuna informazione affidata al solo colore.
 - **C11.** Ogni pagina riporta:
   - titolo e codice cartella ben visibile;
-  - URL `https://monaripietro.github.io/tombola/`, cliccabile;
+  - URL `https://tombola.monaripietro.it/`, cliccabile;
   - «© 2026 monaripietro · CC BY 4.0», con link a `https://creativecommons.org/licenses/by/4.0/deed.it`;
   - credito alle emoji: «Emoji: Noto Emoji, Google, Apache 2.0».
 - **C12.** Dimensione massima complessiva dei PDF: 20 MB.
@@ -131,10 +132,9 @@ La licenza CC BY copre composizione e grafica delle cartelle. Non modifica la li
 | Rischio | Contromisura |
 |---|---|
 | Alcune figure si somigliano (5 Auto, 66 Polizia, 83 Auto corsa, 86 Van) e un bambino può confonderle | Controllo visivo alla dimensione di stampa. Se il problema è reale, si propone un cambio **prima** di pubblicare i PDF: dopo, C6 lo impedisce |
-| L'URL stampato non è modificabile dopo la stampa | Verificare che il sito risponda prima di generare i PDF definitivi |
+| L'URL stampato non è modificabile dopo la stampa: se il dominio scade o cambia, le cartelle puntano a un indirizzo morto | Verificare che il sito risponda in HTTPS prima di generare i PDF definitivi; mantenere attivo il dominio |
 | La voce italiana dipende dal dispositivo | F5 |
 
-## 10. Punti da confermare
+## 10. Punto da confermare
 
-1. **Attribuzione CC BY.** È previsto il nome utente GitHub `monaripietro`. Indicare un altro nome se si preferisce.
-2. **URL.** GitHub segnala Pages attivo, ma l'indirizzo non è stato verificato. Va confermato se è previsto un dominio personalizzato.
+- **Attribuzione CC BY.** È previsto il nome utente GitHub `monaripietro`. Indicare un altro nome se si preferisce.
