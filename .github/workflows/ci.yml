@@ -25,6 +25,9 @@ jobs:
         run: |
           mkdir _site
           cp -r index.html css js assets cartelle LICENSE LICENSE-CONTENT.md THIRD_PARTY_NOTICES.md _site/
+          # Un indirizzo nuovo a ogni versione: il browser non può abbinare la pagina nuova a stile e codice vecchi in cache.
+          sed -i -E "s#(href|src)=\"((css|js)/[^\"?]+)\"#\1=\"\2?v=${GITHUB_SHA::8}\"#" _site/index.html
+          test "$(grep -cE "(css|js)/[a-z]+\.(css|js)\?v=${GITHUB_SHA::8}\"" _site/index.html)" -eq 5
       - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
