@@ -1,0 +1,20 @@
+{
+  "name": "tombola-emoji",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Tombola con le emoji per bambini che non conoscono ancora i numeri",
+  "license": "Apache-2.0",
+  "homepage": "https://tombola.monaripietro.it/",
+  "repository": "github:monaripietro/tombola",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "cards": "node scripts/generate-cards.mjs",
+    "pdf": "node scripts/build-pdf.mjs",
+    "test": "node --test \"tests/*.test.mjs\""
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "pdfjs-dist": "6.5.438",
+    "playwright": "1.63.0"
+  }
+}
