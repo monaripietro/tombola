@@ -171,6 +171,7 @@ dialog h2 { font-size: clamp(2.25rem, 8vw, 3.5rem); }
 .mini-card td { height: 4rem; padding: 2px; border-radius: .5rem; background: #f0f0f7; font-weight: 600; font-size: .95rem; line-height: 1.1; }
 .mini-card td.in { background: #fff; box-shadow: inset 0 0 0 2px #c4c4de; }
 .mini-card td.out { background: var(--sun); box-shadow: inset 0 0 0 3px var(--ink); }
+.mini-card .used td { opacity: .4; }
 .mini-card img { display: block; width: min(100%, 2.6rem); margin: 0 auto 2px; }
 .confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .confetti img { position: absolute; top: -3rem; width: 2rem; animation: fall 2.4s ease-in both; }

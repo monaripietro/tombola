@@ -7,6 +7,10 @@
 - Le cartelle segnate a partita iniziata venivano controllate solo all'estrazione seguente.
 - Un premio già vinto e riscelto a mano veniva ignorato.
 
+### Cambiato
+- Una riga che ha vinto ambo, terna, quaterna o cinquina non può vincere un altro di questi premi. La tombola resta aperta a tutti.
+- Se nessuna cartella segnata può più vincere un premio, l'app passa al successivo.
+
 ### Aggiunto
 - Sotto il tabellone: quali cartelle l'app sta controllando e a chi manca una sola figura.
 

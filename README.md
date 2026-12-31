@@ -18,6 +18,8 @@ La tombola per bambini che **non conoscono ancora i numeri**. A ogni numero da 1
 | Ambo, terna, quaterna, cinquina | 2, 3, 4, 5 **sulla stessa riga** |
 | Tombola | tutte le 15 della cartella |
 
+Una riga vince un solo premio: chi ha fatto ambo può fare terna, quaterna o cinquina solo con un'altra riga. La tombola resta aperta a tutti.
+
 Dopo ogni vincita l'app passa al premio successivo; puoi anche sceglierlo a mano. La partita resta salvata nel browser: se ricarichi la pagina, riprende da dove eri.
 
 ## Le cartelle

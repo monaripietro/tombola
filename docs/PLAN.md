@@ -108,6 +108,7 @@ Ogni test cita nel nome il requisito che verifica. `npm test` esegue tutto; la C
 | T8 | Il salvataggio ripristina la partita, anche della versione 1.0; dati corrotti, duplicati o fuori intervallo danno una partita nuova | F12 |
 | T36 | 300 partite intere confrontate con un arbitro indipendente: nessuna vincita mancata, nessuna di troppo | F15 |
 | T37 | Premio scelto a mano, premio tolto, avviso «manca 1 figura» | F11, F15, F21 |
+| T39 | Una riga già premiata non vince altri premi; premio tolto, premi impossibili saltati, salvataggio | F22 |
 | T30 | Più vincitori con lo stesso numero; il premio avanza solo dopo l'assegnazione | F15 |
 
 ### Cartelle: `tests/cards.test.mjs`
@@ -148,6 +149,7 @@ Ogni test cita nel nome il requisito che verifica. `npm test` esegue tutto; la C
 | T29 | Contrasto del testo almeno 4,5:1 e assenza di violazioni rilevabili in automatico (axe), in tutte le sezioni | N1 |
 | T32 | L'app annuncia da sola le vincite, anche multiple, e passa al premio successivo | F15 |
 | T38 | Cartelle segnate a partita iniziata; seconda tombola annunciata | F15, F21 |
+| T40 | Controllo di una cartella con una riga già premiata: esito, spiegazione e riga attenuata | F22 |
 | T33 | L'estrazione automatica rispetta l'intervallo e si ferma con la pausa o cambiando sezione | F16 |
 | T34 | Le opzioni di voce e schermo hanno effetto e sono ricordate | F17, D12 |
 | T35 | Il tabellone si percorre con le frecce | N1 |

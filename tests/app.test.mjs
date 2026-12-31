@@ -327,3 +327,12 @@ test('T38 (F15, F21): cartelle segnate a partita iniziata e altre tombole', asyn
   await second.click('#draw');
   assert.match(await second.textContent('#dialog-message'), /La cartella A2 ha fatto Tombola/, 'la seconda tombola è annunciata');
 });
+
+test('T40 (F22): controllo di una cartella con una riga già premiata', async (t) => {
+  const saved = { extracted: row('A1', 0).slice(0, 3), phase: 1, players: ['A1'], wins: [['A1'], [], [], [], []], rows: [{ A1: 0 }, {}, {}, {}, {}], awarded: false };
+  const page = await open(t, { saved, reduced: true });
+  await checkCard(page, 'A1');
+  assert.equal(await page.textContent('#dialog-title'), 'Non ancora');
+  assert.match(await page.textContent('#dialog-message'), /già vinto non contano/);
+  assert.deepEqual(await page.$$eval('.mini-card tr', (rows) => rows.map((r) => r.className)), ['used', '', '']);
+});

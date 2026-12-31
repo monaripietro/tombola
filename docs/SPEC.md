@@ -58,6 +58,14 @@ Permettere di giocare una partita di tombola anche a **bambini che non conoscono
 
 **Regola:** ambo, terna, quaterna e cinquina valgono 2, 3, 4 e 5 numeri estratti **sulla stessa riga**. La tombola vale tutti i 15 numeri della cartella.
 
+**Una riga, un premio:** la riga che ha vinto ambo, terna, quaterna o cinquina non vale più per gli altri tre premi. La stessa cartella può vincere ancora con un'altra riga. La tombola conta sempre tutte le righe. *(scelta del committente)*
+
+- **F22.** L'app ricorda con quale riga è stato vinto ogni premio e applica la regola all'annuncio automatico, al controllo per codice e all'avviso «Manca 1 figura». Nella cartella mostrata le righe già premiate sono attenuate. Togliendo un premio la riga torna valida.
+  - Se più righe libere raggiungono insieme il premio, vince la più piena.
+  - Se nessuna cartella segnata ha più righe libere, il premio viene saltato: con una sola cartella, dopo la quaterna si passa alla tombola.
+  - Se una cartella si completa mentre un altro premio è ancora in gioco, la tombola viene annunciata subito e i premi rimasti non si assegnano.
+  - La verifica per numeri (F9) non conosce la cartella e non può applicare la regola. Lo stesso vale per i premi salvati con versioni precedenti alla 1.2.
+
 - **F8. Per codice.** Toccando il codice della cartella (`A1`–`D6`) l'app la mostra con le figure uscite evidenziate e dice se il premio in gioco è raggiunto. Se sì, il premio viene assegnato.
 - **F9. Per numeri.** Resta la verifica manuale, utile con cartelle di altro tipo.
   - I duplicati sono contati una volta sola: `5 5` non è un ambo. *(bug 3)*

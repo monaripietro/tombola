@@ -264,8 +264,11 @@
 
   function cardTable(code) {
     const table = element('table', 'mini-card', element('caption', '', `Cartella ${code}`));
-    cards[code].forEach((row) => {
+    // Per la tombola contano di nuovo tutte le righe.
+    const used = game.phase === TOMBOLA ? [] : logic.usedRows(game, code);
+    cards[code].forEach((row, i) => {
       const tr = table.insertRow();
+      if (used.includes(i)) tr.className = 'used';
       row.forEach((n) => {
         const td = tr.insertCell();
         if (!n) return;
@@ -280,11 +283,11 @@
 
   function celebrate(codes, prefix = '') {
     const { name } = PHASES[game.phase];
-    logic.award(game, codes);
+    logic.award(game, cards, codes);
     save();
     renderWins();
     const who = `${codes.length > 1 ? 'Le cartelle' : 'La cartella'} ${list(codes)} ${codes.length > 1 ? 'hanno' : 'ha'} fatto ${name}!`;
-    const next = PHASES[game.phase + 1];
+    const next = game.phase === TOMBOLA ? null : PHASES[logic.nextPhase(game)];
     openDialog({
       title: `${name}!`,
       message: next ? `${who} Dalla prossima estrazione si gioca per ${next.name}.` : who,
@@ -296,13 +299,13 @@
 
   // Restituisce true se ha annunciato qualcuno.
   function announceWinners(prefix = '') {
-    const codes = logic.winners(game, cards);
+    const codes = logic.findWinners(game, cards);
     if (codes.length) celebrate(codes.sort(), prefix);
     return codes.length > 0;
   }
 
   function checkCard(code) {
-    const { won, best } = logic.checkCard(game, cards[code]);
+    const { won, best } = logic.check(game, cards, code);
     if (won) {
       celebrate([code]);
       return;
@@ -310,7 +313,9 @@
     const { name, target } = PHASES[game.phase];
     const where = game.phase === TOMBOLA ? 'sulla cartella' : 'sulla stessa riga';
     const found = best === 0 ? 'Nessuna figura uscita' : best === 1 ? '1 figura uscita' : `${best} figure uscite`;
-    const message = `${found} ${where}: per ${name} ne servono ${target}.`;
+    const used = game.phase === TOMBOLA ? 0 : logic.usedRows(game, code).length;
+    const message = used === 3 ? 'Ogni riga ha già vinto un premio: questa cartella può fare solo Tombola.'
+      : `${found} ${where}: per ${name} ne servono ${target}.${used ? ' Le righe che hanno già vinto non contano.' : ''}`;
     openDialog({ title: 'Non ancora', message, codes: [code] });
     speak(`Non ancora. ${message}`);
   }
