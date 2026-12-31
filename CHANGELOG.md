@@ -1,6 +1,11 @@
 # Registro delle modifiche
 
-## 1.1.0
+## 1.1.1
+
+### Corretto
+- Dopo un aggiornamento il browser poteva mostrare la pagina nuova con stile e codice vecchi, rimasti in cache.
+
+## 1.1.0 (31 dicembre 2026)
 
 ### Aggiunto
 - Cartelle in bianco e nero con disegni al tratto, da colorare e con meno inchiostro.
