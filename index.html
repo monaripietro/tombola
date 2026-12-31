@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tombola delle Emoji</title>
+  <meta name="description" content="La tombola per bambini che non conoscono ancora i numeri: a ogni numero corrisponde una figura. Cartelle gratuite da stampare.">
+  <meta name="theme-color" content="#f0f9ff">
+  <link rel="canonical" href="https://tombola.monaripietro.it/">
+  <link rel="icon" type="image/svg+xml" href="assets/emoji/16.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="page-header">
+    <h1>Tombola Emoji</h1>
+    <p>Ascolta, guarda la figura e coprila sulla tua cartella</p>
+    <a class="header-link" href="#cartelle">Stampa le cartelle</a>
+  </header>
+
+  <main>
+    <noscript><p class="notice">Per giocare serve JavaScript. Attivalo nelle impostazioni del browser.</p></noscript>
+    <p id="voice-notice" class="notice" hidden>Su questo dispositivo la voce italiana non è disponibile: leggi tu il nome della figura ad alta voce.</p>
+
+    <div class="game">
+      <div class="controls">
+        <section class="panel display" aria-label="Ultimo estratto">
+          <div id="display-image" class="display-image"></div>
+          <p id="display-name" class="display-name"></p>
+          <p id="display-number" class="display-number"></p>
+        </section>
+        <p id="announcer" class="visually-hidden" aria-live="polite"></p>
+
+        <div class="actions">
+          <button id="draw" class="button button-draw" type="button"><span aria-hidden="true">🎲</span> Estrai</button>
+          <button id="repeat" class="button button-repeat" type="button"><span aria-hidden="true">🔊</span> Ripeti</button>
+          <button id="reset" class="button button-reset" type="button"><span aria-hidden="true">🔄</span> Ricomincia</button>
+        </div>
+
+        <section class="panel">
+          <h2>Estratti prima</h2>
+          <div id="history" class="history"></div>
+        </section>
+
+        <section class="panel">
+          <h2 id="phase-title">Si gioca per</h2>
+          <div id="phases" class="phases" role="group" aria-labelledby="phase-title"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Controlla una vincita</h2>
+          <form id="check-form" novalidate>
+            <label for="check-input">Codice della cartella oppure numeri</label>
+            <div class="check-row">
+              <input id="check-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="A1 oppure 5 12 40" aria-describedby="check-result">
+              <button class="button button-check" type="submit">Controlla</button>
+            </div>
+          </form>
+          <p id="check-result" class="check-result" role="status"></p>
+        </section>
+      </div>
+
+      <section class="panel board-panel" aria-label="Tabellone">
+        <ol id="board" class="board"></ol>
+        <p class="count">Estratti: <strong id="count">0</strong> su 90</p>
+      </section>
+    </div>
+
+    <section id="cartelle" class="panel downloads">
+      <h2>Cartelle da stampare</h2>
+      <p>24 cartelle in PDF, una per foglio A4 orizzontale. Dai una cartella a ogni bambino e usa fagioli, bottoni o tappi per coprire le figure estratte.</p>
+      <p><a class="button button-download" href="cartelle/tombola-tutte.pdf" download>Scarica tutte le 24 cartelle</a></p>
+      <div id="series" class="series"></div>
+      <p class="small">Quando qualcuno vince, scrivi in «Controlla una vincita» il codice stampato in alto sulla sua cartella.</p>
+      <p class="small">Le cartelle sono di <a href="https://github.com/monaripietro">monaripietro</a>, con licenza <a href="https://creativecommons.org/licenses/by/4.0/deed.it" rel="license">CC BY 4.0</a>: puoi copiarle, modificarle e distribuirle citando l'autore.</p>
+    </section>
+  </main>
+
+  <footer class="page-footer">
+    <p><a href="https://github.com/monaripietro/tombola">Codice sorgente</a> con licenza Apache 2.0. Emoji: <a href="https://github.com/googlefonts/noto-emoji">Noto Emoji</a>, Google, Apache 2.0.</p>
+  </footer>
+
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <h2 id="dialog-title"></h2>
+    <p id="dialog-message"></p>
+    <div id="dialog-card"></div>
+    <form method="dialog"><button class="button button-check" autofocus>Chiudi</button></form>
+  </dialog>
+
+  <script src="js/data.js"></script>
+  <script src="js/cards.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
