@@ -1,0 +1,140 @@
+# Specifica: Tombola delle Emoji
+
+| | |
+|---|---|
+| Versione | 1.0 (bozza da approvare) |
+| Data | 31 dicembre 2026 |
+| Piano di realizzazione | [PLAN.md](PLAN.md) |
+
+Questo documento definisce **che cosa** deve fare il progetto e **come si verifica**. Ogni requisito ha un codice, usato nel piano e nei test. Se codice e specifica divergono, si corregge il codice oppure si aggiorna prima la specifica.
+
+## 1. Obiettivo
+
+Permettere di giocare una partita di tombola anche a **bambini che non conoscono i numeri**. A ogni numero da 1 a 90 corrisponde un'emoji con un nome: il bambino ascolta il nome, riconosce la figura e la copre sulla propria cartella.
+
+**Utenti**
+
+- **Bambino:** riconosce figure e parole pronunciate. Non deve mai aver bisogno di leggere un numero o un testo.
+- **Conduttore:** adulto o bambino che sa leggere. Estrae, verifica le vincite, stampa le cartelle.
+
+## 2. Vincoli
+
+| ID | Vincolo | Verifica |
+|---|---|---|
+| V1 | Serverless: solo file statici su GitHub Pages. Nessun backend, account, database remoto o tracciamento. | Nessuna richiesta di rete verso altri domini durante l'uso |
+| V2 | Una partita è giocabile senza conoscere i numeri. | L'emoji è l'elemento dominante in display, tabellone e cartelle; ogni estrazione pronuncia il nome |
+| V3 | Nessuna compilazione per pubblicare: il contenuto del repository è il sito. | `index.html` funziona sia da GitHub Pages sia aperto da disco |
+
+## 3. Decisioni
+
+| ID | Decisione | Motivo |
+|---|---|---|
+| D1 | Cartella classica 3×9 con 15 numeri, 5 per riga | Scelta del committente |
+| D2 | 24 cartelle: 4 serie (A–D) da 6 | Scelta del committente |
+| D3 | Codice stampato su ogni cartella (`A1`–`D6`), usato per verificare le vincite | Scelta del committente |
+| D4 | CC BY 4.0 per cartelle e documentazione; Apache 2.0 per il codice | Scelta del committente. La licenza Apache era già nel repository |
+| D5 | Le emoji sono immagini SVG di Noto Emoji (v2.047), incluse nel repository e usate **sia nell'app sia nei PDF** | Le emoji di sistema cambiano tra Apple, Android e Windows. Chi non legge i numeri si affida alla figura: deve essere la stessa sullo schermo e sulla carta |
+| D6 | PDF generati una volta con uno script e inclusi nel repository | Il download non richiede librerie nel browser. L'app conosce già tutte le cartelle, quindi può verificarle |
+| D7 | Tailwind via CDN sostituito da CSS proprio; font Fredoka incluso nel repository | Richiesto da V1 e V3; l'app funziona senza rete |
+| D8 | Script JavaScript classici, non moduli ES | I browser bloccano i moduli ES nelle pagine aperte da disco (V3) |
+
+## 4. Requisiti funzionali
+
+### 4.1 Estrazione
+
+- **F1.** Ogni numero da 1 a 90 esce al massimo una volta per partita, con probabilità uniforme tra quelli rimasti.
+- **F2.** Durante l'animazione ESTRAI è disattivato: un clic produce una sola estrazione. *(bug 1)*
+- **F3.** Il reset annulla un'animazione in corso; la nuova partita inizia con 0 estratti. *(bug 2)*
+- **F4.** All'estrazione vengono mostrati emoji, numero e nome, e una voce italiana legge numero e nome. «Ripeti» li rilegge.
+- **F5.** Se la sintesi vocale non è disponibile, il gioco continua senza errori e un avviso invita il conduttore a leggere il nome ad alta voce.
+- **F6.** Sono visibili gli ultimi 3 estratti prima di quello corrente.
+- **F7.** Dopo il novantesimo numero, un messaggio segnala la fine e non avvengono altre estrazioni.
+
+### 4.2 Verifica delle vincite
+
+**Regola:** ambo, terna, quaterna e cinquina valgono 2, 3, 4 e 5 numeri estratti **sulla stessa riga**. La tombola vale tutti i 15 numeri della cartella.
+
+- **F8. Per codice.** Inserendo un codice (`A1`, senza distinguere maiuscole e minuscole) l'app mostra la cartella con i numeri usciti evidenziati e dice se l'obiettivo corrente è raggiunto. Un codice inesistente produce un errore chiaro.
+- **F9. Per numeri.** Resta la verifica manuale, utile con cartelle di altro tipo.
+  - I duplicati sono contati una volta sola: `5 5` non è un ambo. *(bug 3)*
+  - Valori non numerici o fuori da 1–90 bloccano la verifica e vengono elencati: `5 12 95` segnala `95`. *(bug 4)*
+  - L'esito dice «numeri tutti usciti», non «vittoria confermata»: senza cartella la riga non è verificabile.
+- **F10.** Il tasto Invio avvia la verifica.
+- **F11.** L'obiettivo corrente si cambia manualmente, come oggi.
+
+### 4.3 Continuità della partita
+
+- **F12.** Numeri estratti e obiettivo sono salvati in `localStorage`: ricaricando la pagina la partita riprende. Il reset cancella il salvataggio. Dati corrotti o assenti avviano una nuova partita senza errori.
+
+> F12 non è uno dei quattro bug né una richiesta esplicita. È incluso perché un ricaricamento accidentale oggi fa perdere la partita. Può essere escluso senza effetti sul resto.
+
+### 4.4 Cartelle da scaricare
+
+- **F13.** Una sezione «Cartelle da stampare» nella pagina offre:
+  - un PDF con tutte le 24 cartelle (24 pagine);
+  - un PDF per ciascuna serie (6 pagine);
+  - un PDF per ciascuna cartella (1 pagina).
+- **F14.** La sezione spiega in breve come usarle: stampare, ritagliare facoltativamente, coprire le figure con segnalini.
+
+## 5. Specifica delle cartelle
+
+### 5.1 Composizione
+
+- **C1.** 3 righe × 9 colonne, 15 numeri, esattamente 5 per riga.
+- **C2.** Colonne: 1–9, 10–19, 20–29, …, 70–79, 80–90.
+- **C3.** Ogni colonna contiene da 1 a 3 numeri, crescenti dall'alto in basso.
+- **C4.** Le 6 cartelle di una serie contengono insieme tutti i numeri da 1 a 90, una sola volta.
+- **C5.** Non esistono due cartelle con gli stessi 15 numeri, né due righe uguali tra le 72 totali.
+- **C6.** La generazione è riproducibile: stesso seme, stesse cartelle. Dopo la prima pubblicazione i dati **non cambiano**, perché renderebbero errata la verifica delle cartelle già stampate. Nuove cartelle si aggiungono come nuove serie.
+
+### 5.2 Impaginazione
+
+- **C7.** Una cartella per pagina, A4 orizzontale (297 × 210 mm), margini di almeno 10 mm.
+- **C8.** Caselle di circa 30 × 42 mm. L'emoji misura almeno 22 mm; il numero è sotto e più piccolo.
+- **C9.** Stile coerente con l'app: font Fredoka, bordi arrotondati, azzurro e tinte pastello. Le caselle vuote sono decorate in modo tenue e non confondibili con quelle piene.
+- **C10.** Leggibile anche in bianco e nero: nessuna informazione affidata al solo colore.
+- **C11.** Ogni pagina riporta:
+  - titolo e codice cartella ben visibile;
+  - URL `https://monaripietro.github.io/tombola/`, cliccabile;
+  - «© 2026 monaripietro · CC BY 4.0», con link a `https://creativecommons.org/licenses/by/4.0/deed.it`;
+  - credito alle emoji: «Emoji: Noto Emoji, Google, Apache 2.0».
+- **C12.** Dimensione massima complessiva dei PDF: 20 MB.
+
+## 6. Requisiti non funzionali
+
+- **N1. Accessibilità:** contrasto del testo almeno 4,5:1, anche per i numeri estratti; uso completo da tastiera; focus gestito nella finestra modale; estrazione annunciata agli screen reader; animazioni ridotte se richiesto dal sistema.
+- **N2. Dispositivi:** utilizzabile da 360 px di larghezza, senza scorrimento orizzontale. Su telefono, display ed ESTRAI compaiono prima del tabellone.
+- **N3. Browser:** ultime due versioni di Chrome, Edge, Firefox e Safari.
+- **N4. Qualità:** la logica di gioco è separata dall'interfaccia e coperta da test automatici, eseguiti a ogni push.
+
+## 7. Licenze
+
+| Contenuto | Licenza | File |
+|---|---|---|
+| Codice | Apache 2.0 | `LICENSE` (invariato) |
+| Cartelle PDF e documentazione | CC BY 4.0 | `LICENSE-CONTENT.md` |
+| Immagini Noto Emoji | Apache 2.0 | `THIRD_PARTY_NOTICES.md` |
+| Font Fredoka | SIL OFL 1.1 | `THIRD_PARTY_NOTICES.md` |
+
+La licenza CC BY copre composizione e grafica delle cartelle. Non modifica la licenza delle emoji e del font, che restano di terzi.
+
+## 8. Fuori ambito
+
+- Generazione di cartelle nel browser, cartelle digitali giocabili e multiplayer.
+- Lingue diverse dall'italiano.
+- Avanzamento automatico dei premi e registro dei vincitori.
+- Codice QR sulle cartelle.
+- Modifica delle associazioni numero–emoji: restano le 90 attuali.
+
+## 9. Rischi
+
+| Rischio | Contromisura |
+|---|---|
+| Alcune figure si somigliano (5 Auto, 66 Polizia, 83 Auto corsa, 86 Van) e un bambino può confonderle | Controllo visivo alla dimensione di stampa. Se il problema è reale, si propone un cambio **prima** di pubblicare i PDF: dopo, C6 lo impedisce |
+| L'URL stampato non è modificabile dopo la stampa | Verificare che il sito risponda prima di generare i PDF definitivi |
+| La voce italiana dipende dal dispositivo | F5 |
+
+## 10. Punti da confermare
+
+1. **Attribuzione CC BY.** È previsto il nome utente GitHub `monaripietro`. Indicare un altro nome se si preferisce.
+2. **URL.** GitHub segnala Pages attivo, ma l'indirizzo non è stato verificato. Va confermato se è previsto un dominio personalizzato.
