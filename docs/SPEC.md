@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Versione | 1.1 |
+| Versione | 1.2 |
 | Data | 31 dicembre 2026 |
 | Piano di realizzazione | [PLAN.md](PLAN.md) |
 
@@ -65,7 +65,7 @@ Permettere di giocare una partita di tombola anche a **bambini che non conoscono
   - L'esito dice «numeri tutti usciti», non «vittoria confermata»: senza cartella la riga non è verificabile.
 - **F10.** Il tasto Invio avvia la verifica.
 - **F11.** Il premio in gioco si può cambiare a mano, e un premio assegnato si può togliere.
-- **F15. Riconoscimento automatico.** Segnando le cartelle distribuite, l'app annuncia da sola chi vince dopo ogni estrazione, anche se sono più d'uno. Un premio assegnato resta in gioco fino all'estrazione successiva, così chi vince con la stessa figura è riconosciuto; poi si passa al premio seguente.
+- **F15. Riconoscimento automatico.** Segnando le cartelle distribuite, l'app annuncia da sola chi vince dopo ogni estrazione, anche se sono più d'uno. Lo stesso controllo avviene tornando a «Gioca», così valgono anche le cartelle segnate a partita iniziata e il premio cambiato a mano. Ambo, terna, quaterna e cinquina vanno al primo che li raggiunge; la tombola è annunciata a ogni cartella che la completa. Un premio assegnato resta in gioco fino all'estrazione successiva, così chi vince con la stessa figura è riconosciuto; poi si passa al premio seguente.
 
 ### 4.3 Aiuti per chi gioca e per chi conduce
 
@@ -73,6 +73,7 @@ Permettere di giocare una partita di tombola anche a **bambini che non conoscono
 - **F17. Opzioni ricordate.** Voce accesa o spenta, scelta della voce, velocità, lettura del numero o solo del nome, schermo semplice senza tabellone.
 - **F18.** Toccando una figura del tabellone, dello storico o quella estratta, se ne riascolta il nome.
 - **F19.** Il premio in gioco è mostrato anche a caselle, per chi non sa leggere.
+- **F21.** Sotto il tabellone l'app dice quali cartelle sta controllando e a chi manca una sola figura; se non ne è segnata nessuna, invita a farlo.
 - **F20.** Durante la partita lo schermo resta acceso, se il dispositivo lo consente.
 
 ### 4.4 Continuità della partita

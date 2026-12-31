@@ -67,7 +67,7 @@ test('T7 (F8): lettura dei codici', () => {
 
 test('T8 (F12): salvataggio e dati corrotti', () => {
   const cards = globalThis.TombolaCards;
-  const game = { extracted: [3, 90, 41], phase: 2, players: ['A1', 'D6'], wins: [['A1'], ['D6'], [], [], []] };
+  const game = { extracted: [3, 90, 41], phase: 2, players: ['A1', 'D6'], wins: [['A1'], ['D6'], [], [], []], awarded: false };
   assert.deepEqual(G.restore(G.serialize(game), cards), game);
   assert.deepEqual(G.restore('{"extracted":[3],"phase":1}', cards), { ...G.newGame(), extracted: [3], phase: 1 }, 'salvataggio della 1.0');
   const bad = [null, '', '{', 'null', '[]', '{"extracted":[1,1],"phase":0}', '{"extracted":[91],"phase":0}',
@@ -90,4 +90,49 @@ test('T30 (F15): vincitori tra le cartelle in gioco e passaggio di premio', () =
   game.phase = G.TOMBOLA;
   G.award(game, ['B1']);
   assert.equal(G.advance(game), false, 'dopo la tombola non ci sono altri premi');
+});
+
+test('T36 (F15): 300 partite intere, confrontate con un arbitro indipendente', () => {
+  const cards = globalThis.TombolaCards;
+  const targets = [2, 3, 4, 5, 15];
+  const reached = (code, out, phase) => {
+    const rows = cards[code].map((r) => r.filter((n) => n && out.includes(n)).length);
+    return (phase === 4 ? rows[0] + rows[1] + rows[2] : Math.max(...rows)) >= targets[phase];
+  };
+  for (let run = 0; run < 300; run++) {
+    const players = Object.keys(cards).sort(() => Math.random() - 0.5).slice(0, 1 + (run % 24));
+    const game = G.newGame(players);
+    let phase = 0;
+    let done = [];
+    for (let i = 0; i < 90; i++) {
+      G.advance(game);
+      G.draw(game);
+      const found = G.winners(game, cards);
+      if (found.length) G.award(game, found);
+      const expected = players.filter((c) => reached(c, game.extracted, phase) && !done.includes(c));
+      assert.deepEqual(found, expected, `premio ${phase}, estrazione ${i + 1}`);
+      if (expected.length && phase < 4) phase++;
+      else done = [...done, ...expected];
+    }
+    assert.deepEqual([...game.wins[4]].sort(), [...players].sort(), 'ogni cartella arriva a tombola');
+  }
+});
+
+test('T37 (F11, F15): premio scelto a mano e premio tolto', () => {
+  const cards = globalThis.TombolaCards;
+  const game = G.newGame(['A1', 'A2']);
+  game.extracted = [...numbers(cards.A1[0]).slice(0, 2)];
+  assert.deepEqual(G.almost(game, cards), []);
+  G.award(game, G.winners(game, cards));
+  assert.deepEqual(G.winners(game, cards), [], 'nessun annuncio ripetuto');
+  G.advance(game);
+  assert.deepEqual(G.almost(game, cards), ['A1'], 'alla terna manca una figura');
+  G.choosePhase(game, 0);
+  game.extracted.push(...numbers(cards.A2[0]).slice(0, 2));
+  assert.equal(G.advance(game), false, 'il premio scelto a mano si gioca davvero');
+  assert.deepEqual(G.winners(game, cards), ['A2']);
+  G.award(game, ['A2']);
+  G.removeWin(game, 0, 'A1');
+  G.removeWin(game, 0, 'A2');
+  assert.equal(G.advance(game), false, 'senza vincitori non si passa oltre');
 });

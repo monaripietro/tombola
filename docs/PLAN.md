@@ -1,6 +1,6 @@
 # Piano di realizzazione
 
-> Le fasi 0–8 descrivono la versione 1.0, già pubblicata. La batteria di test è aggiornata alla 1.1.
+> Le fasi 0–8 descrivono la versione 1.0, già pubblicata. La batteria di test è aggiornata alla 1.2.
 
 Attua la [specifica](SPEC.md). I codici tra parentesi rimandano ai requisiti. Le fasi sono in ordine di dipendenza; ognuna termina con un commit e con il proprio criterio di uscita soddisfatto.
 
@@ -106,6 +106,8 @@ Ogni test cita nel nome il requisito che verifica. `npm test` esegue tutto; la C
 | T6 | Due numeri usciti su righe diverse non sono un ambo; 14 numeri non sono una tombola | F8 |
 | T7 | I codici accettano minuscole e spazi; `E1`, `A7` e `A0` sono rifiutati | F8 |
 | T8 | Il salvataggio ripristina la partita, anche della versione 1.0; dati corrotti, duplicati o fuori intervallo danno una partita nuova | F12 |
+| T36 | 300 partite intere confrontate con un arbitro indipendente: nessuna vincita mancata, nessuna di troppo | F15 |
+| T37 | Premio scelto a mano, premio tolto, avviso «manca 1 figura» | F11, F15, F21 |
 | T30 | Più vincitori con lo stesso numero; il premio avanza solo dopo l'assegnazione | F15 |
 
 ### Cartelle: `tests/cards.test.mjs`
@@ -145,6 +147,7 @@ Ogni test cita nel nome il requisito che verifica. `npm test` esegue tutto; la C
 | T28 | Su 8 formati di schermo, dal telefono al monitor: nessuno scorrimento orizzontale, Estrai sempre visibile, tabellone intero da 768 px in su, comandi alti almeno 44 px | N2 |
 | T29 | Contrasto del testo almeno 4,5:1 e assenza di violazioni rilevabili in automatico (axe), in tutte le sezioni | N1 |
 | T32 | L'app annuncia da sola le vincite, anche multiple, e passa al premio successivo | F15 |
+| T38 | Cartelle segnate a partita iniziata; seconda tombola annunciata | F15, F21 |
 | T33 | L'estrazione automatica rispetta l'intervallo e si ferma con la pausa o cambiando sezione | F16 |
 | T34 | Le opzioni di voce e schermo hanno effetto e sono ricordate | F17, D12 |
 | T35 | Il tabellone si percorre con le frecce | N1 |

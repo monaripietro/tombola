@@ -100,8 +100,9 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .cell img { flex: 1; width: 100%; height: 0; min-height: 0; margin-bottom: .15rem; object-fit: contain; opacity: .38; }
 .cell.active { background: #fff; color: var(--ink); }
 .cell.active img { opacity: 1; }
-.cell.last { background: var(--sun); box-shadow: 0 0 0 .2rem #fff; }
-.count { color: #fff; text-align: center; }
+.cell.last { box-shadow: 0 0 0 .3rem var(--sun); }
+.count, .watch { color: #fff; text-align: center; line-height: 1.25; }
+.watch a, .watch b { color: var(--sun); }
 
 /* Schermo semplice */
 .simple .board-wrap { display: none; }

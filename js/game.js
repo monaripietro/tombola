@@ -13,7 +13,8 @@ globalThis.TombolaGame = (() => {
   const TOMBOLA = PHASES.length - 1;
 
   // players: codici delle cartelle in gioco; wins: per ogni premio, le cartelle che lo hanno vinto.
-  const newGame = (players = []) => ({ extracted: [], phase: 0, players: [...players], wins: PHASES.map(() => []) });
+  // awarded: il premio in gioco è appena stato vinto, dalla prossima estrazione si passa oltre.
+  const newGame = (players = []) => ({ extracted: [], phase: 0, players: [...players], wins: PHASES.map(() => []), awarded: false });
 
   // Estrae un numero tra quelli rimasti; null se sono finiti.
   function draw(game, random = Math.random) {
@@ -53,39 +54,57 @@ globalThis.TombolaGame = (() => {
     return { rows, total, best, won: best >= PHASES[phase].target };
   }
 
-  // Cartelle in gioco che hanno raggiunto il premio corrente.
-  const winners = (game, cards) => game.players.filter((code) => checkCard(game, cards[code]).won);
+  // Cartelle in gioco che hanno raggiunto il premio corrente e non sono ancora state annunciate.
+  const winners = (game, cards) => game.players.filter((code) =>
+    !game.wins[game.phase].includes(code) && checkCard(game, cards[code]).won);
 
-  function award(game, codes, phase = game.phase) {
-    game.wins[phase] = [...new Set([...game.wins[phase], ...codes])];
+  // Cartelle in gioco a cui manca una sola figura per il premio corrente.
+  const almost = (game, cards) => game.players.filter((code) =>
+    checkCard(game, cards[code]).best === PHASES[game.phase].target - 1);
+
+  function award(game, codes) {
+    game.wins[game.phase] = [...new Set([...game.wins[game.phase], ...codes])];
+    game.awarded = true;
+  }
+
+  // Scelta a mano: il premio si gioca davvero, anche se qualcuno lo ha già vinto.
+  function choosePhase(game, phase) {
+    game.phase = phase;
+    game.awarded = false;
+  }
+
+  function removeWin(game, phase, code) {
+    game.wins[phase] = game.wins[phase].filter((c) => c !== code);
+    if (phase === game.phase && !game.wins[phase].length) game.awarded = false;
   }
 
   // Un premio assegnato resta in gioco fino all'estrazione successiva: così chi
   // vince con lo stesso numero può ancora farsi riconoscere. Poi si passa oltre.
   function advance(game) {
-    const before = game.phase;
-    while (game.phase < TOMBOLA && game.wins[game.phase].length) game.phase++;
-    return game.phase !== before;
+    if (!game.awarded || game.phase === TOMBOLA) return false;
+    do game.phase++; while (game.phase < TOMBOLA && game.wins[game.phase].length);
+    game.awarded = false;
+    return true;
   }
 
-  const serialize = ({ extracted, phase, players, wins }) => JSON.stringify({ extracted, phase, players, wins });
+  const serialize = ({ extracted, phase, players, wins, awarded }) => JSON.stringify({ extracted, phase, players, wins, awarded });
 
   // Ricostruisce una partita salvata; se i dati non sono validi ne crea una nuova.
-  // I salvataggi della versione 1.0 non hanno players e wins.
+  // I salvataggi delle versioni precedenti non hanno tutti i campi.
   function restore(text, cards = {}) {
     try {
-      const { extracted, phase, players = [], wins = PHASES.map(() => []) } = JSON.parse(text);
+      const { extracted, phase, players = [], wins = PHASES.map(() => []), awarded = wins[phase]?.length > 0 } = JSON.parse(text);
       const codes = (list) => Array.isArray(list) && list.every((c) => Object.hasOwn(cards, c)) && new Set(list).size === list.length;
       const valid = Array.isArray(extracted)
         && extracted.every((n) => Number.isInteger(n) && n >= 1 && n <= TOTAL)
         && new Set(extracted).size === extracted.length
         && Number.isInteger(phase) && phase >= 0 && phase < PHASES.length
-        && codes(players)
+        && codes(players) && typeof awarded === 'boolean'
         && Array.isArray(wins) && wins.length === PHASES.length && wins.every(codes);
-      if (valid) return { extracted, phase, players, wins };
+      if (valid) return { extracted, phase, players, wins, awarded };
     } catch { /* dati assenti o corrotti */ }
     return newGame();
   }
 
-  return { TOTAL, PHASES, TOMBOLA, newGame, draw, parseCode, parseNumbers, missing, checkCard, winners, award, advance, serialize, restore };
+  return { TOTAL, PHASES, TOMBOLA, newGame, draw, parseCode, parseNumbers, missing, checkCard, winners, almost, award, choosePhase, removeWin, advance, serialize, restore };
 })();

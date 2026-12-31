@@ -1,6 +1,16 @@
 # Registro delle modifiche
 
-## 1.1.1
+## 1.2.0
+
+### Corretto
+- Dopo la prima tombola l'app non annunciava le successive.
+- Le cartelle segnate a partita iniziata venivano controllate solo all'estrazione seguente.
+- Un premio già vinto e riscelto a mano veniva ignorato.
+
+### Aggiunto
+- Sotto il tabellone: quali cartelle l'app sta controllando e a chi manca una sola figura.
+
+## 1.1.1 (31 dicembre 2026)
 
 ### Corretto
 - Dopo un aggiornamento il browser poteva mostrare la pagina nuova con stile e codice vecchi, rimasti in cache.

@@ -111,6 +111,8 @@
     });
     if (name !== 'gioca') setAuto(false);
     scrollTo(0, 0);
+    // Tornando al gioco si controlla subito: cartelle o premio possono essere cambiati.
+    if (name === 'gioca' && rollTimer === null) announceWinners();
   }
 
   // --- Schermata di gioco ---
@@ -188,7 +190,7 @@
     $('phases').replaceChildren(...PHASES.map(({ name }, i) => {
       const box = element('div', 'phase-box');
       const choose = button('phase', name, () => {
-        game.phase = i;
+        logic.choosePhase(game, i);
         save();
         renderWins();
         $('phases').querySelectorAll('.phase')[i].focus();
@@ -198,7 +200,7 @@
       choose.setAttribute('aria-pressed', String(i === game.phase));
       box.append(choose, ...game.wins[i].map((code) => {
         const remove = button('win', `${code} ✕`, () => {
-          game.wins[i] = game.wins[i].filter((c) => c !== code);
+          logic.removeWin(game, i, code);
           save();
           renderWins();
           $('phases').querySelectorAll('.phase')[i].focus();
@@ -209,8 +211,25 @@
       return box;
     }));
     $('players').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(game.players.includes(b.textContent))));
+    renderWatch();
     const n = game.players.length;
     $('players-count').textContent = n === 0 ? 'Nessuna cartella segnata.' : n === 1 ? '1 cartella in gioco.' : `${n} cartelle in gioco.`;
+  }
+
+  // Sotto il tabellone: che cosa sta controllando l'app, e chi è a un passo dal premio.
+  function renderWatch() {
+    const { players } = game;
+    if (!players.length) {
+      const link = element('a', '', 'Segna chi gioca');
+      link.href = '#vincite';
+      $('watch').replaceChildren(link, ' per farmi riconoscere le vincite');
+      return;
+    }
+    const near = logic.almost(game, cards);
+    const watching = players.length > 8 ? `Controllo ${players.length} cartelle.`
+      : `Controllo ${players.length === 1 ? 'la cartella' : 'le cartelle'} ${list([...players].sort())}.`;
+    $('watch').replaceChildren(watching, ...(near.length && game.extracted.length
+      ? [' ', element('b', '', `Manca 1 figura a ${list(near.sort())}!`)] : []));
   }
 
   const codeGrid = (onClick) => Object.keys(cards).map((code) => button(`code s${code[0]}`, code, () => onClick(code)));
@@ -273,6 +292,13 @@
       party: true,
     });
     speak(`${prefix}Complimenti! ${who}`);
+  }
+
+  // Restituisce true se ha annunciato qualcuno.
+  function announceWinners(prefix = '') {
+    const codes = logic.winners(game, cards);
+    if (codes.length) celebrate(codes.sort(), prefix);
+    return codes.length > 0;
   }
 
   function checkCard(code) {
@@ -339,10 +365,7 @@
     save();
     render();
     $('announcer').textContent = `${n}, ${item(n).t}`;
-    // Un premio già assegnato non viene annunciato di nuovo (succede solo dopo la tombola).
-    const winners = game.wins[game.phase].length ? [] : logic.winners(game, cards);
-    if (winners.length) celebrate(winners, `${phrase(n)}. `);
-    else speak(phrase(n));
+    if (!announceWinners(`${phrase(n)}. `)) speak(phrase(n));
     if (auto) scheduleAuto();
   }
 
